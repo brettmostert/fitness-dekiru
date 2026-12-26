@@ -16,7 +16,12 @@ abis = ["arm64-v8a"]
 compile_sdk = 36
 sources = ["kotlin"]
 
+[features]
+default = ["voice"]
+# The voice coach. sherpa-onnx's two shared libraries go into the APK after Rune builds it
+# (tools/android.sh); build with --no-default-features for an APK without voice.
+voice = ["dekiru/voice"]
+
 [dependencies]
-# Voice is off on Android until sherpa-onnx's own libraries are packaged with the app.
 dekiru = { path = "../app", default-features = false }
 rune = { workspace = true, default-features = true }

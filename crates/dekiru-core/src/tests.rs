@@ -110,7 +110,7 @@ fn warm_up_and_cool_down_play_but_only_exercise_steps_are_stats() {
     assert_eq!((s.steps[4].rest, s.steps[5].rest), (0, 60), "rest steps become the rest after the step before");
     let mut evs = Vec::new();
     for i in 0..s.steps.len() as i64 {
-        evs.push(ev(i * 60, EventKind::StartSet { side: None }));
+        evs.push(ev(i * 60, EventKind::StartSet { side: None, count_in: 0 }));
         evs.push(ev(i * 60 + 30, EventKind::EndSet { reps: Some(10), kg: None }));
     }
     let st = replay(&s, &evs);
@@ -159,7 +159,7 @@ fn a_manual_rest_waits_for_you() {
     steps[1].target = Target::Manual;
     let s = full_session(&w);
     assert!(s.steps[0].rest_manual && !s.steps[1].auto, "after a manual rest you start the next step");
-    let evs = vec![ev(0, EventKind::StartSet { side: None }), ev(40, EventKind::EndSet { reps: None, kg: None })];
+    let evs = vec![ev(0, EventKind::StartSet { side: None, count_in: 0 }), ev(40, EventKind::EndSet { reps: None, kg: None })];
     let st = replay(&s, &evs);
     assert!(st.rest_manual(&s));
     assert_eq!(due(&s, &st, 10_000_000), None);
@@ -322,7 +322,7 @@ fn recorded_run_replays() {
 fn undo_pause_and_late_reps() {
     let p = plan();
     let s = session(&p, "basics-a-1");
-    let mut evs = vec![ev(0, EventKind::StartSet { side: None }), ev(30, EventKind::EndSet { reps: None, kg: None })];
+    let mut evs = vec![ev(0, EventKind::StartSet { side: None, count_in: 0 }), ev(30, EventKind::EndSet { reps: None, kg: None })];
     let st = replay(&s, &evs);
     assert_eq!((st.phase, st.i), (Phase::Rest, 1));
     assert_eq!(st.logs[0].secs, 30);
@@ -331,6 +331,10 @@ fn undo_pause_and_late_reps() {
     evs.push(ev(32, EventKind::EndSet { reps: Some(9), kg: None }));
     let st = replay(&s, &evs);
     assert_eq!(st.logs[0].reps, Some(9));
+    // And so does the bell alone, whatever its size.
+    evs.push(ev(33, EventKind::EndSet { reps: None, kg: Some(24) }));
+    let st = replay(&s, &evs);
+    assert_eq!((st.logs[0].reps, st.logs[0].kg), (Some(9), Some(24)));
 
     // Pausing during rest stops the countdown.
     evs.push(ev(40, EventKind::Pause));
@@ -351,7 +355,7 @@ fn undo_pause_and_late_reps() {
 fn circuit_runs_on_its_timers() {
     let p = plan();
     let s = session(&p, "circuit-a-1");
-    let mut evs = vec![ev(0, EventKind::StartSet { side: None })];
+    let mut evs = vec![ev(0, EventKind::StartSet { side: None, count_in: 0 })];
     let mut now = 0;
     // Drive the clock in 1 s ticks, appending whatever the timers raise.
     while now < 30 * 60 * 1000 {
@@ -368,16 +372,17 @@ fn circuit_runs_on_its_timers() {
     assert_eq!(st.phase, Phase::Feedback);
     assert_eq!(st.logs.len(), 16);
     assert!(st.logs.iter().all(|l| l.secs == 40));
-    // 16 × 40 s work, 12 × 20 s rest, 3 × 90 s round rest.
+    // 16 × 40 s work, 12 × 20 s rest, 3 × 90 s round rest, and a count-in before each set
+    // that starts itself.
     let total = (evs.last().unwrap().at / 1000) as u32;
-    assert_eq!(total, 16 * 40 + 12 * 20 + 3 * 90);
+    assert_eq!(total, 16 * 40 + 12 * 20 + 3 * 90 + 15 * crate::player::COUNT_IN);
 }
 
 #[test]
 fn a_duplicate_timer_event_does_nothing() {
     let p = plan();
     let s = session(&p, "circuit-a-1");
-    let mut evs = vec![ev(0, EventKind::StartSet { side: None })];
+    let mut evs = vec![ev(0, EventKind::StartSet { side: None, count_in: 0 })];
     let st = replay(&s, &evs);
     let end = due(&s, &st, 40_000).unwrap();
     evs.push(end.clone());
@@ -469,7 +474,7 @@ fn the_coach_says_what_changed() {
         let after = replay(&s, events);
         lines(&s, &before, &after, style, kg)
     };
-    said.push(step(&mut events, 0, EventKind::StartSet { side: None }));
+    said.push(step(&mut events, 0, EventKind::StartSet { side: None, count_in: 0 }));
     said.push(step(&mut events, 30_000, EventKind::EndSet { reps: None, kg: None }));
     said.push(step(&mut events, 31_000, EventKind::LogReps { reps: Some(12), kg: None, exercise: None, set: None }));
     said.push(step(&mut events, 32_000, EventKind::Pause));
@@ -494,7 +499,7 @@ fn the_coach_says_what_changed() {
     // The next set of the same exercise: just the count.
     let before = replay(&s, &events[..2]);
     let mut on = events[..2].to_vec();
-    on.push(Event::new(100_000, EventKind::StartSet { side: None }));
+    on.push(Event::new(100_000, EventKind::StartSet { side: None, count_in: 0 }));
     assert_eq!(lines(&s, &before, &replay(&s, &on), style, kg), ["Set 2 of 4."]);
     // Later rests don't say how to go on again.
     on.push(Event::new(130_000, EventKind::EndSet { reps: Some(12), kg: None }));
@@ -502,7 +507,7 @@ fn the_coach_says_what_changed() {
     assert_eq!(timer(&s, &st, 0.2, -0.1, kg).as_deref(), Some("Rest's up."));
     // A skip during the set says what's next, and doesn't ask for reps.
     let before = replay(&s, &on);
-    on.push(Event::new(200_000, EventKind::StartSet { side: None }));
+    on.push(Event::new(200_000, EventKind::StartSet { side: None, count_in: 0 }));
     let before2 = replay(&s, &on);
     on.push(Event::new(210_000, EventKind::SkipSet));
     let _ = before;
@@ -518,7 +523,7 @@ fn the_screen_is_described_as_the_command_model_learned_it() {
     let at = |events: &[Event]| screen_line(&s, &replay(&s, events), kg);
     let mut events = Vec::new();
     assert_eq!(at(&events), "Ready: Two-hand swing set 1 of 4, target 12-15 reps, 16 kg");
-    events.push(Event::new(0, EventKind::StartSet { side: None }));
+    events.push(Event::new(0, EventKind::StartSet { side: None, count_in: 0 }));
     assert_eq!(at(&events), "Set in progress: Two-hand swing, set 1 of 4, target 12-15 reps, 16 kg");
     events.push(Event::new(30_000, EventKind::Pause));
     assert_eq!(at(&events), "Paused during Two-hand swing set 1 of 4");
@@ -545,7 +550,8 @@ fn whole_workouts_are_talked_through_briefly() {
     use crate::coach::{Style, lines, timer};
     let p = plan();
     for (id, budget) in [("basics-a-1", 300), ("circuit-a-1", 280), ("hinge-overhead-1", 300)] {
-        let mut said: Vec<(String, Vec<String>)> = Vec::new();
+        // What was said, by what, and when (ms).
+        let mut said: Vec<(String, Vec<String>, i64)> = Vec::new();
         let mut w = p.workout(id).unwrap().clone();
         // Fill routines in, as the app does.
         let mut items = Vec::new();
@@ -562,7 +568,7 @@ fn whole_workouts_are_talked_through_briefly() {
         let mut events: Vec<Event> = Vec::new();
         let mut t: i64 = 0;
         println!("\n===== {id}");
-        let say = |said: &mut Vec<(String, Vec<String>)>, events: &mut Vec<Event>, e: Event, label: &str| {
+        let say = |said: &mut Vec<(String, Vec<String>, i64)>, events: &mut Vec<Event>, e: Event, label: &str| {
             let before = replay(&s, events);
             let at = e.at;
             events.push(e);
@@ -570,16 +576,16 @@ fn whole_workouts_are_talked_through_briefly() {
             let l = lines(&s, &before, &after, style, kg);
             let words: usize = l.iter().map(|x| x.split_whitespace().count()).sum();
             println!("[{:>4}s] {label:<9} ({words:>2} words) {}", at / 1000, l.join(" | "));
-            said.push((label.to_string(), l));
+            said.push((label.to_string(), l, at));
         };
         for _ in 0..400 {
             let st = replay(&s, &events);
             match st.phase {
-                Phase::Ready => say(&mut said, &mut events, Event::new(t, EventKind::StartSet { side: None }), "start"),
+                Phase::Ready => say(&mut said, &mut events, Event::new(t, EventKind::StartSet { side: None, count_in: 0 }), "start"),
                 Phase::Work => {
                     let step = &s.steps[st.i];
                     if let Some(wk) = step.work {
-                        for sec in 1..=wk as i64 + 1 {
+                        for sec in 1..=(wk + crate::player::COUNT_IN) as i64 + 1 {
                             let now = t + sec * 1000;
                             let a = replay(&s, &events);
                             if let Some(line) = timer(&s, &a, a.work_left(&s, now - 1000).unwrap_or(0.0), a.work_left(&s, now).unwrap_or(0.0), kg) {
@@ -606,7 +612,7 @@ fn whole_workouts_are_talked_through_briefly() {
                     let a = replay(&s, &events);
                     if a.rest_manual(&s) {
                         t += 20_000;
-                        say(&mut said, &mut events, Event::new(t, EventKind::StartSet { side: None }), "go");
+                        say(&mut said, &mut events, Event::new(t, EventKind::StartSet { side: None, count_in: 0 }), "go");
                         continue;
                     }
                     let mut started = false;
@@ -615,7 +621,7 @@ fn whole_workouts_are_talked_through_briefly() {
                         let a = replay(&s, &events);
                         if let Some(line) = timer(&s, &a, a.rest_left(&s, now - 1000), a.rest_left(&s, now), kg) {
                             println!("[{:>4}s] timer             {line}", now / 1000);
-                            said.push(("timer".into(), vec![line]));
+                            said.push(("timer".into(), vec![line], now));
                         }
                         if let Some(e) = due(&s, &a, now) {
                             t = now;
@@ -625,7 +631,7 @@ fn whole_workouts_are_talked_through_briefly() {
                         }
                         if a.rest_left(&s, now) <= -3.0 {
                             t = now;
-                            say(&mut said, &mut events, Event::new(t, EventKind::StartSet { side: None }), "go");
+                            say(&mut said, &mut events, Event::new(t, EventKind::StartSet { side: None, count_in: 0 }), "go");
                             started = true;
                             break;
                         }
@@ -640,10 +646,10 @@ fn whole_workouts_are_talked_through_briefly() {
             }
         }
         assert_eq!(replay(&s, &events).phase, Phase::Done, "{id} played to the end");
-        let words: usize = said.iter().flat_map(|(_, l)| l).map(|x| x.split_whitespace().count()).sum();
+        let words: usize = said.iter().flat_map(|(_, l, _)| l).map(|x| x.split_whitespace().count()).sum();
         println!("{id}: {words} words");
         assert!(words <= budget, "{id}: {words} words, over {budget}");
-        for (label, l) in &said {
+        for (label, l, _) in &said {
             // A question is the last thing said, so the answer isn't talked over.
             if let Some(q) = l.iter().position(|x| x.ends_with('?')) {
                 assert_eq!(q, l.len() - 1, "{id}: {l:?}");
@@ -656,13 +662,42 @@ fn whole_workouts_are_talked_through_briefly() {
                 assert!(!l.is_empty(), "{id}: a silent start");
             }
         }
-        // Said before a start that comes straight on, a line would be cut off by it.
+        // Said too soon before a start that comes by itself, a line would be cut off by it (about
+        // 2.5 words a second).
         for w in said.windows(2) {
             if w[1].0 == "auto go" && w[1].1 != ["Go."] {
-                assert!(w[0].1.is_empty() || w[0].1.iter().all(|x| x.starts_with("Switch")), "{id}: {:?} cut off by {:?}", w[0].1, w[1].1);
+                let words: usize = w[0].1.iter().map(|x| x.split_whitespace().count()).sum();
+                let needs = words as i64 * 400;
+                assert!(w[1].2 - w[0].2 >= needs || w[0].1.iter().all(|x| x.starts_with("Switch")), "{id}: {:?} cut off by {:?}", w[0].1, w[1].1);
             }
         }
     }
+}
+
+#[test]
+fn a_set_counts_in_before_its_clock_runs() {
+    let p = plan();
+    let s = session(&p, "basics-a-1");
+    let mut evs = vec![ev(0, EventKind::start_set())];
+    let st = replay(&s, &evs);
+    assert_eq!(st.phase, Phase::Work);
+    // Below zero for the count-in, then the set's clock from 0.
+    assert_eq!(st.count_in_left(1_000), 2.0);
+    assert_eq!(st.elapsed(1_000), 0.0);
+    assert_eq!(st.count_in_left(3_000), 0.0);
+    assert_eq!(st.elapsed(5_000), 2.0);
+    // A pause in the count-in holds it.
+    evs.push(ev(1, EventKind::Pause));
+    evs.push(ev(11, EventKind::Resume));
+    let st = replay(&s, &evs);
+    assert_eq!(st.count_in_left(11_000), 2.0);
+    // Ended in the count-in, the set took no time.
+    evs.push(ev(12, EventKind::EndSet { reps: Some(8), kg: None }));
+    assert_eq!(replay(&s, &evs).logs[0].secs, 0);
+    // Sessions saved before the count-in read as having none.
+    let old: EventKind = serde_json::from_str(r#"{"type":"start_set"}"#).unwrap();
+    assert_eq!(old, EventKind::StartSet { side: None, count_in: 0 });
+    assert_eq!(serde_json::to_string(&old).unwrap(), r#"{"type":"start_set"}"#);
 }
 
 #[test]
@@ -687,7 +722,7 @@ fn auto_start_can_be_turned_on_and_off() {
 
     // And the player follows it: with auto-start on, the rest ends into the next set.
     s.auto_start(Some(true));
-    let events = vec![Event::new(0, EventKind::StartSet { side: None }), Event::new(30_000, EventKind::EndSet { reps: Some(12), kg: None })];
+    let events = vec![Event::new(0, EventKind::StartSet { side: None, count_in: 0 }), Event::new(30_000, EventKind::EndSet { reps: Some(12), kg: None })];
     let st = replay(&s, &events);
     assert_eq!(st.phase, Phase::Rest);
     let rest = s.steps[0].rest as i64 * 1000;

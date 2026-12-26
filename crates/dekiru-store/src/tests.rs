@@ -116,7 +116,7 @@ fn runs_events_sets_and_history_round_trip() {
             started: 1_000,
         })
         .unwrap();
-    s.append_event(&run, &Event::new(1_000, EventKind::StartSet { side: None })).unwrap();
+    s.append_event(&run, &Event::new(1_000, EventKind::StartSet { side: None, count_in: 0 })).unwrap();
     s.append_event(&run, &Event::new(31_000, EventKind::EndSet { reps: Some(10), kg: None })).unwrap();
     assert_eq!(s.events(&run).unwrap().len(), 2);
     assert!(s.open_run().unwrap().is_some());

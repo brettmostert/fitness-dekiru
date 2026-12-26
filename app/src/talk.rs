@@ -181,7 +181,8 @@ pub fn poll(s: &mut State) -> bool {
     // What's on screen, for the command model to understand the next phrase against.
     c.set_screen(s.active.as_ref().map(|a| coach::screen_line(&a.session, &a.state, |e| a.kg_for(e))));
     let heard = c.take_heard();
-    let changed = !heard.is_empty();
+    // A phrase to act on, or the coach's state moving (speaking, hearing you, the waveform).
+    let changed = c.changed() | !heard.is_empty();
     for h in heard {
         handle(s, &h);
     }
@@ -377,7 +378,7 @@ fn act(s: &mut State, cmd: Command, text: &str) {
             (Some(E::Finish { effort: Some(n as u8), feel: None, notes: None }), format!("effort {n}"))
         }
         (Command::Number(n), Some(Phase::Work)) => (Some(E::EndSet { reps: Some(n), kg: None }), format!("set done, {n} reps")),
-        (Command::Start, Some(Phase::Ready | Phase::Rest)) => (Some(E::StartSet { side: None }), "start".into()),
+        (Command::Start, Some(Phase::Ready | Phase::Rest)) => (Some(E::start_set()), "start".into()),
         (Command::Pause, Some(Phase::Work | Phase::Rest)) => (Some(E::Pause), "pause".into()),
         (Command::Resume, Some(Phase::Work | Phase::Rest)) => (Some(E::Resume), "resume".into()),
         (Command::Skip, Some(Phase::Ready | Phase::Rest | Phase::Work)) => (Some(E::SkipSet), "skip".into()),

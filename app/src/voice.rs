@@ -1,8 +1,9 @@
 //! The voice coach: speaks cues and listens for commands, all on this machine.
 //!
 //! One worker thread owns the models and the audio. Speech is made with Piper, Supertonic or
-//! Kokoro (switchable; each downloaded only when chosen), played
-//! through Rune's echo-cancelled [`rune::Voice`]; the microphone feeds Silero, which cuts out the
+//! Kokoro (switchable; each downloaded only when chosen), played through a [`Duplex`]: Rune's
+//! echo-cancelled [`rune::Voice`] on the desktop, AAudio on Android (`android_audio.rs`, as Rune
+//! has no Android voice unit yet); the microphone feeds Silero, which cuts out the
 //! stretches that are speech, and each is turned into text with Parakeet. The worker never
 //! decides what a phrase means: it hands the text back, and the app parses it.
 //!
@@ -31,6 +32,19 @@ const PREROLL: usize = ASR_RATE as usize / 4;
 /// The mic stays ignored this long after the coach stops talking: the room's echo. Short, so a
 /// quick one-word answer is caught (the voice unit cancels the coach's own voice anyway).
 const TAIL: Duration = Duration::from_millis(150);
+/// How often the loudness of what's being said is passed on (and the player redrawn) while the
+/// coach speaks or speech comes in.
+const LEVEL_EVERY: Duration = Duration::from_millis(70);
+
+/// A stretch of microphone audio's loudness, 0 to 1: its RMS on a 50 dB scale, so a quiet voice
+/// still moves the indicator and a loud one fills it.
+fn loudness(samples: &[f32]) -> f32 {
+    if samples.is_empty() {
+        return 0.0;
+    }
+    let rms = (samples.iter().map(|x| x * x).sum::<f32>() / samples.len() as f32).sqrt();
+    ((20.0 * rms.max(1e-6).log10() + 55.0) / 50.0).clamp(0.0, 1.0)
+}
 
 /// A file or archive of model files, downloaded once.
 #[derive(Clone, Debug, PartialEq)]
@@ -433,6 +447,13 @@ pub struct Shared {
     pub listening: bool,
     /// Speech is coming in right now.
     pub hearing: bool,
+    /// Listening is on, but the microphone wasn't allowed (Android).
+    pub mic_denied: bool,
+    /// How loud the coach's voice (while it speaks) or the microphone (while it hears you) has
+    /// been lately, 0 to 1, newest last: one per [`LEVEL_EVERY`], for the player's indicator.
+    pub levels: [f32; 5],
+    /// Counts the worker's changes to all this, each with a wake: the app redraws when it moved.
+    updates: u64,
     heard: VecDeque<Heard>,
     /// The screen in a line (`coach::screen_line`), for the command model.
     screen: Option<String>,
@@ -460,6 +481,8 @@ pub struct Coach {
     pub shared: Arc<Mutex<Shared>>,
     /// Signalled when the worker has stopped.
     done: Receiver<()>,
+    /// The worker's [`Shared::updates`] when the app last looked.
+    seen: std::sync::atomic::AtomicU64,
 }
 
 impl Drop for Coach {
@@ -495,12 +518,88 @@ pub struct VoiceStyle {
     pub speed: f32,
 }
 
-type Open = Box<dyn FnMut() -> Result<(rune::Voice, rune::VoiceMic, rune::VoiceSpeaker), rune::VoiceError> + Send>;
+/// The microphone and speaker as the worker uses them, mono at [`IO_RATE`].
+pub(crate) trait Duplex {
+    fn start(&mut self);
+    fn stop(&mut self);
+    /// Whether the microphone is wanted. Android asks for it only then, so a coach that only
+    /// speaks never asks.
+    fn listen(&mut self, _on: bool) {}
+    /// Microphone samples since the last read, up to `buf.len()`, without waiting.
+    fn read(&mut self, buf: &mut [f32]) -> usize;
+    /// Room for this many more samples to play.
+    fn free_frames(&self) -> usize;
+    /// Samples given to play that haven't been heard yet.
+    fn queued_frames(&self) -> usize;
+    fn push(&mut self, samples: &[f32]);
+    /// Stops what's playing.
+    fn clear(&mut self);
+    /// `Err` once the audio has stopped working (a device came or went): the worker opens it again.
+    fn check(&mut self) -> Result<(), String>;
+    /// The microphone was asked for and refused.
+    fn mic_denied(&self) -> bool {
+        false
+    }
+}
+
+/// Rune's voice unit: one echo-cancelled duplex stream. (Not on Android, which has none.)
+#[cfg_attr(target_os = "android", allow(dead_code))]
+struct RuneDuplex(rune::Voice, rune::VoiceMic, rune::VoiceSpeaker);
+
+impl Duplex for RuneDuplex {
+    fn start(&mut self) {
+        self.0.start();
+    }
+
+    fn stop(&mut self) {
+        self.0.stop();
+    }
+
+    fn read(&mut self, buf: &mut [f32]) -> usize {
+        self.1.read(buf)
+    }
+
+    fn free_frames(&self) -> usize {
+        self.2.free_frames()
+    }
+
+    fn queued_frames(&self) -> usize {
+        self.2.queued_frames()
+    }
+
+    fn push(&mut self, samples: &[f32]) {
+        let _ = self.2.push(samples);
+    }
+
+    fn clear(&mut self) {
+        self.2.clear();
+    }
+
+    fn check(&mut self) -> Result<(), String> {
+        for e in self.0.take_events() {
+            log(&format!("audio event: {e:?}"));
+        }
+        match self.0.state() {
+            rune::VoiceState::Failed(e) => Err(e.to_string()),
+            _ => Ok(()),
+        }
+    }
+}
+
+#[cfg_attr(target_os = "android", allow(dead_code))]
+fn rune_duplex(v: Result<(rune::Voice, rune::VoiceMic, rune::VoiceSpeaker), rune::VoiceError>) -> Result<Box<dyn Duplex>, String> {
+    v.map(|(v, m, s)| Box::new(RuneDuplex(v, m, s)) as Box<dyn Duplex>).map_err(|e| e.to_string())
+}
+
+type Open = Box<dyn FnMut() -> Result<Box<dyn Duplex>, String> + Send>;
 
 impl Coach {
     /// Starts the coach with the models in `dir`, on the real microphone and speaker.
     pub fn start(dir: PathBuf, style: VoiceStyle, listen: bool, wake: Option<rune::Waker>) -> Coach {
-        let open: Open = Box::new(|| rune::Voice::open(rune::VoiceSpec::new(IO_RATE, 1).echo_cancellation(true)));
+        #[cfg(all(target_os = "android", feature = "voice"))]
+        let open: Open = Box::new(|| crate::android_audio::open(IO_RATE));
+        #[cfg(not(all(target_os = "android", feature = "voice")))]
+        let open: Open = Box::new(|| rune_duplex(rune::Voice::open(rune::VoiceSpec::new(IO_RATE, 1).echo_cancellation(true))));
         Self::start_with(dir, style, listen, wake, open)
     }
 
@@ -521,7 +620,10 @@ impl Coach {
                 };
                 if let Err(e) = result {
                     log(&format!("failed: {e}"));
-                    sh.lock().unwrap().status = Status::Failed(e);
+                    let mut g = sh.lock().unwrap();
+                    g.status = Status::Failed(e);
+                    g.updates += 1;
+                    drop(g);
                     if let Some(w) = &wake {
                         w();
                     }
@@ -529,7 +631,14 @@ impl Coach {
                 let _ = done_tx.send(());
             })
             .expect("voice thread");
-        Coach { tx, shared, done }
+        Coach { tx, shared, done, seen: Default::default() }
+    }
+
+    /// Whether the worker has changed what the app shows (speaking, hearing, the levels, the
+    /// status) since this was last asked.
+    pub fn changed(&self) -> bool {
+        let now = self.shared.lock().unwrap().updates;
+        self.seen.swap(now, std::sync::atomic::Ordering::Relaxed) != now
     }
 
     pub fn mouth(&self) -> Mouth {
@@ -744,7 +853,9 @@ fn worker(
     mut open: Open,
     done: &Sender<()>,
 ) -> Result<(), String> {
+    // Something the app shows has changed: count it, so the app knows to redraw, and wake it.
     let woke = || {
+        shared.lock().unwrap().updates += 1;
         if let Some(w) = wake {
             w();
         }
@@ -766,14 +877,20 @@ fn worker(
         None
     };
     log(&format!("models loaded in {} ms{}", t0.elapsed().as_millis(), if decider.is_some() { ", with the command model" } else { "" }));
-    let (mut voice, mut mic, mut speaker) = open().map_err(|e| format!("Couldn't open the microphone and speaker: {e}"))?;
-    voice.start();
+    let mut audio = open().map_err(|e| format!("Couldn't open the microphone and speaker: {e}"))?;
+    let mut listening = shared.lock().unwrap().listening;
+    audio.listen(listening);
+    audio.start();
     log("audio opened");
     let to_asr = LinearResampler::create(IO_RATE as i32, ASR_RATE).ok_or("resampler")?;
     let mut out: VecDeque<f32> = VecDeque::new();
     let mut said: VecDeque<String> = VecDeque::new();
     let mut quiet_since = Instant::now();
-    let mut listening = shared.lock().unwrap().listening;
+    let mut denied = false;
+    let (mut loudest, mut level_at) = (0.0f32, Instant::now());
+    // The loudness of the coach's speech, and when each stretch of it will be heard: worked out
+    // as it goes to the speaker, behind whatever is queued there.
+    let mut playing: VecDeque<(Instant, f32)> = VecDeque::new();
     let mut mic_buf = vec![0.0f32; IO_RATE as usize / 10];
     let mut pending: Vec<f32> = Vec::new();
     // Everything fed to the detector lately, so a segment can be cut out again with some lead-in:
@@ -801,10 +918,12 @@ fn worker(
             Ok(Cmd::Hush) => {
                 said.clear();
                 out.clear();
-                speaker.clear();
+                audio.clear();
+                playing.clear();
             }
             Ok(Cmd::Listen(on)) => {
                 listening = on;
+                audio.listen(on);
                 vad.reset();
                 pending.clear();
                 hist.clear();
@@ -819,25 +938,41 @@ fn worker(
         // Make the next line once the last has nearly played, so lines queue without a gap.
         if out.len() < IO_RATE as usize / 4
             && let Some(t) = said.pop_front()
-            && let Some(a) = mouth.make(&t)
         {
-            out.extend(a);
-            // A breath between lines said together; none after the last, so the mic opens sooner.
-            if !said.is_empty() {
-                out.extend(std::iter::repeat_n(0.0, IO_RATE as usize / 8));
+            // Making a line holds this loop up for a moment: lay the waveform flat first, so it
+            // doesn't stand frozen mid-word.
+            shared.lock().unwrap().levels = [0.0; 5];
+            woke();
+            if let Some(a) = mouth.make(&t) {
+                out.extend(a);
+                // A breath between lines said together; none after the last, so the mic opens sooner.
+                if !said.is_empty() {
+                    out.extend(std::iter::repeat_n(0.0, IO_RATE as usize / 8));
+                }
             }
         }
-        let free = speaker.free_frames().min(out.len());
+        let free = audio.free_frames().min(out.len());
         if free > 0 {
             let chunk: Vec<f32> = out.drain(..free).collect();
-            let _ = speaker.push(&chunk);
+            let starts = Instant::now() + Duration::from_secs_f64(audio.queued_frames() as f64 / f64::from(IO_RATE));
+            let step = (IO_RATE as f64 * LEVEL_EVERY.as_secs_f64()) as usize;
+            for (i, piece) in chunk.chunks(step).enumerate() {
+                playing.push_back((starts + LEVEL_EVERY * i as u32, loudness(piece)));
+            }
+            audio.push(&chunk);
         }
-        let speaking = !out.is_empty() || !said.is_empty() || speaker.queued_frames() > 0;
+        let speaking = !out.is_empty() || !said.is_empty() || audio.queued_frames() > 0;
         if speaking {
             quiet_since = Instant::now();
         }
         // The microphone: read it always (so it never backs up), use it only when it is our turn.
-        let n = mic.read(&mut mic_buf);
+        let n = audio.read(&mut mic_buf);
+        if audio.mic_denied() != denied {
+            denied = !denied;
+            log(if denied { "microphone not allowed" } else { "microphone allowed" });
+            shared.lock().unwrap().mic_denied = denied;
+            woke();
+        }
         let use_mic = listening && !speaking && quiet_since.elapsed() > TAIL;
         if use_mic && !open_mic {
             // Just opened: start the history with what came before, for the lead-in.
@@ -847,6 +982,7 @@ fn worker(
             fed = 0;
         }
         if n > 0 && use_mic {
+            loudest = loudest.max(loudness(&mic_buf[..n]));
             pending.extend(to_asr.resample(&mic_buf[..n], false));
             while pending.len() >= VAD_WINDOW {
                 let w: Vec<f32> = pending.drain(..VAD_WINDOW).collect();
@@ -913,10 +1049,7 @@ fn worker(
                 }
             }
         }
-        for e in voice.take_events() {
-            log(&format!("audio event: {e:?}"));
-        }
-        if let rune::VoiceState::Failed(e) = voice.state() {
+        if let Err(e) = audio.check() {
             // Usually a microphone or speaker plugged in or out mid-session: the audio unit
             // couldn't follow the change. Close it and open a fresh one on the current devices.
             log(&format!("audio failed: {e}; reopening"));
@@ -926,7 +1059,7 @@ fn worker(
             }
             shared.lock().unwrap().status = Status::Loading;
             woke();
-            voice.stop();
+            audio.stop();
             out.clear();
             pending.clear();
             vad.reset();
@@ -959,14 +1092,36 @@ fn worker(
                     Err(err) => log(&format!("reopen failed ({tries}): {err}")),
                 }
             };
-            let Some((v, m, sp)) = reopened else { return Err(format!("Audio stopped: {e}")) };
-            (voice, mic, speaker) = (v, m, sp);
-            voice.start();
+            let Some(a) = reopened else { return Err(format!("Audio stopped: {e}")) };
+            audio = a;
+            audio.listen(listening);
+            audio.start();
             log("audio reopened");
             reopened_at = Some(Instant::now());
             shared.lock().unwrap().status = Status::Ready;
             woke();
             continue;
+        }
+        if level_at.elapsed() >= LEVEL_EVERY {
+            level_at = Instant::now();
+            let hearing = use_mic && vad.detected();
+            // What the coach is saying right now, else what the microphone hears.
+            let mut spoken = None;
+            while playing.front().is_some_and(|(at, _)| *at <= level_at) {
+                spoken = playing.pop_front().map(|(_, l)| l);
+            }
+            let mut g = shared.lock().unwrap();
+            g.levels.rotate_left(1);
+            g.levels[4] = match spoken {
+                Some(l) if speaking => l,
+                _ if use_mic => loudest,
+                _ => 0.0,
+            };
+            drop(g);
+            loudest = 0.0;
+            if hearing || speaking {
+                woke();
+            }
         }
         let now = (speaking, use_mic && vad.detected());
         if now != was {
@@ -980,7 +1135,7 @@ fn worker(
     }
     // Speech has stopped: say so before closing the audio unit, which can take a while.
     let _ = done.send(());
-    voice.stop();
+    audio.stop();
     Ok(())
 }
 
@@ -1060,7 +1215,7 @@ mod tests {
         let Ok(dir) = std::env::var("DEKIRU_MODELS").map(PathBuf::from) else { return };
         let fake = rune::FakeVoice::new();
         let f2 = fake.clone();
-        let open: Open = Box::new(move || rune::Voice::open_fake(rune::VoiceSpec::new(IO_RATE, 1), &f2));
+        let open: Open = Box::new(move || rune_duplex(rune::Voice::open_fake(rune::VoiceSpec::new(IO_RATE, 1), &f2)));
         let style = usable(&dir, VoiceStyle { engine: Engine::Piper, voice: 0, speed: 1.0 }).expect("a voice in DEKIRU_MODELS");
         let coach = Coach::start_with(dir.clone(), style, true, None, open);
         let mut answer = Voicebox::load(&dir, style).unwrap().make("Six.").unwrap();
@@ -1101,6 +1256,16 @@ mod tests {
     }
 
     #[test]
+    fn loudness_spreads_a_voice_over_the_scale() {
+        assert_eq!(loudness(&[]), 0.0);
+        assert_eq!(loudness(&[0.0; 480]), 0.0);
+        let quiet = loudness(&[0.01; 480]);
+        let loud = loudness(&[0.3; 480]);
+        assert!(quiet > 0.1 && quiet < loud && loud < 1.0, "{quiet} {loud}");
+        assert_eq!(loudness(&[1.0; 480]), 1.0);
+    }
+
+    #[test]
     fn short_forms_are_said_in_full() {
         assert_eq!(speakable("Week 2, Wed: Basics B 2."), "Week 2, Wednesday: Basics B 2.");
         assert_eq!(speakable("Mon, Tue, Thur, Thurs, Fri, Sat and Sun"), "Monday, Tuesday, Thursday, Thursday, Friday, Saturday and Sunday");
@@ -1117,7 +1282,7 @@ mod tests {
         };
         let fake = rune::FakeVoice::new();
         let f2 = fake.clone();
-        let open: Open = Box::new(move || rune::Voice::open_fake(rune::VoiceSpec::new(IO_RATE, 1), &f2));
+        let open: Open = Box::new(move || rune_duplex(rune::Voice::open_fake(rune::VoiceSpec::new(IO_RATE, 1), &f2)));
         let style = usable(&dir, VoiceStyle { engine: Engine::Piper, voice: 0, speed: 1.0 }).expect("a voice in DEKIRU_MODELS");
         let coach = Coach::start_with(dir.clone(), style, true, None, open);
         // A person saying "Done, twelve reps", made with the same voice.

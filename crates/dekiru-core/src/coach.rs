@@ -43,11 +43,6 @@ pub fn duration(secs: u32) -> String {
     }
 }
 
-fn name(session: &Session, i: usize) -> Option<&str> {
-    let st = session.steps.get(i)?;
-    Some(session.exercises.get(st.ex)?.name.as_str())
-}
-
 /// What the next step is, said during a rest: "Next: floor press, set 1 of 3, 10 reps".
 pub fn next_line(session: &Session, i: usize, kg: Option<u32>) -> Option<String> {
     let st = session.steps.get(i)?;
@@ -96,9 +91,10 @@ pub fn lines(session: &Session, before: &State, after: &State, style: Style, kg:
             return out;
         }
     }
-    // Each thing is said once, when it is needed, and only if it changed: what's next is said as
-    // the rest starts (to fetch the bell), the set count as the set starts. A question goes last,
-    // so the answer isn't spoken over (the mic is off while the coach talks).
+    // Each thing is said once, when it is needed, and only if it changed: a new exercise, with its
+    // bell, as its set starts (in the count-in, so it's said before the clock runs; a rest shows
+    // what's next without saying it), the set count as a set of the same one starts. A question
+    // goes last, so the answer isn't spoken over (the mic is off while the coach talks).
     match (before.phase, after.phase) {
         (Phase::Ready | Phase::Rest, Phase::Work) => {
             let Some(st) = session.steps.get(after.i) else { return out };
@@ -111,17 +107,13 @@ pub fn lines(session: &Session, before: &State, after: &State, style: Style, kg:
                     _ => count(st).map(|c| format!("{c}. ")).unwrap_or_default(),
                 };
                 out.push(format!("Let's go. {what}{}. {}.", ex.name, target(ex, st, kg(st.ex))));
-            } else if st.auto && !same && rest_before(session, after.i) < GAP {
-                // Straight on from the last one, with no time to have said it before.
-                out.push(format!("{}. {}.", ex.name, target(ex, st, kg(st.ex))));
-            } else if st.auto || before.phase == Phase::Ready {
-                // Already said: in the rest before a station, or before "go" after a skip.
+            } else if before.phase == Phase::Ready {
+                // Already said, before "go": after a skip, or a step with no rest.
                 out.push("Go.".into());
             } else if same {
                 out.push(count(st).map_or("Go.".into(), |c| format!("{c}.")));
             } else {
-                // The bell was said as the rest began; the reps are what matter now.
-                out.push(format!("{}. {}.", ex.name, target(ex, st, None)));
+                out.push(format!("{}. {}.", ex.name, target(ex, st, kg(st.ex))));
             }
         }
         (_, Phase::Ready) if after.i > before.i && after.logs.last().is_some_and(|l| l.skipped) => {
@@ -146,26 +138,11 @@ pub fn lines(session: &Session, before: &State, after: &State, style: Style, kg:
                     out.push(format!("Next: {}, {}.", session.exercises[n.ex].name, target(&session.exercises[n.ex], n, kg(n.ex))));
                 }
             } else {
+                // What's next isn't said: the rest screen shows it, and it's said as it starts.
                 if prev.rest_manual {
                     out.push("Rest until you're ready.".into());
                 } else if prev.rest > 0 {
                     out.push(if short { "Rest.".into() } else { format!("Rest {}.", duration(prev.rest)) });
-                }
-                // A station straight after says itself as it starts (anything said now is cut
-                // off by the start).
-                let straight = next.is_some_and(|n| n.auto) && prev.rest < GAP && !prev.rest_manual;
-                if let Some(n) = next
-                    && !straight
-                    && (changed(session, prev, n) || n.circuit && n.set != prev.set)
-                {
-                    let nex = &session.exercises[n.ex];
-                    // A new round of a circuit says which.
-                    let round = (n.circuit && n.set != prev.set).then(|| count(n)).flatten().map(|c| format!("{}, ", c.to_lowercase())).unwrap_or_default();
-                    out.push(match (short, kg(n.ex)) {
-                        (true, _) => format!("{} next.", nex.name),
-                        (false, Some(k)) => format!("Next: {round}{}, {k} kilos.", nex.name),
-                        (false, None) => format!("Next: {round}{}.", nex.name),
-                    });
                 }
             }
             if style.listening && prev.work.is_none() && prev.kind == StepKind::Exercise && ex.reps.is_some() {
@@ -190,14 +167,6 @@ pub fn lines(session: &Session, before: &State, after: &State, style: Style, kg:
     out
 }
 
-/// A rest shorter than this is no time to say what's next.
-const GAP: u32 = 5;
-
-/// The rest before step `i`: the rest of the step before it.
-fn rest_before(session: &Session, i: usize) -> u32 {
-    i.checked_sub(1).and_then(|p| session.steps.get(p)).map_or(0, |p| p.rest)
-}
-
 /// "Set 2 of 3" or "Round 2 of 4"; nothing for a one-off step.
 fn count(st: &Step) -> Option<String> {
     (st.of > 1).then(|| format!("{} {} of {}", if st.circuit { "Round" } else { "Set" }, st.set, st.of))
@@ -216,17 +185,9 @@ pub fn timer(session: &Session, s: &State, before_left: f64, left: f64, _kg: imp
         Phase::Rest if !s.rest_manual(session) => {
             let total = s.i.checked_sub(1).and_then(|p| session.steps.get(p)).map_or(0, |p| p.rest + s.extra);
             let auto = session.steps.get(s.i).is_some_and(|st| st.auto);
+            // What's next isn't said in a rest (the screen shows it); it's said as it starts.
             if total >= 30 && crossed(10.0) {
-                if !auto {
-                    return Some("10 seconds.".into());
-                }
-                // Starting by itself: say what. The same exercise again needs only the count.
-                let st = session.steps.get(s.i)?;
-                let prev = &session.steps[s.i - 1];
-                return Some(match count(st) {
-                    Some(c) if !changed(session, prev, st) => format!("10 seconds. {c} next."),
-                    _ => format!("10 seconds. {} next.", name(session, s.i)?),
-                });
+                return Some("10 seconds.".into());
             }
             if !auto && crossed(0.0) {
                 // What's next was said as the rest began. The first time, say how to go on.

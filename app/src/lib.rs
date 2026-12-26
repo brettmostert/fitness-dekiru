@@ -6,6 +6,8 @@
 //! Voice (feature `voice`, on by default) needs sherpa-onnx; without it the coach is off.
 
 mod active;
+#[cfg(all(target_os = "android", feature = "voice"))]
+mod android_audio;
 mod data;
 mod decide;
 mod editors;
@@ -725,10 +727,10 @@ fn to_first_rest(s: &mut State, workout: &str) {
     s.start_adhoc(workout);
     let Some(a) = s.active.as_mut() else { return };
     while a.session.steps.get(a.state.i).is_some_and(|st| st.kind != dekiru_core::model::StepKind::Exercise) {
-        a.send(&mut s.data, EventKind::StartSet { side: None });
+        a.send(&mut s.data, EventKind::StartSet { side: None, count_in: 0 });
         a.send(&mut s.data, EventKind::EndSet { reps: None, kg: None });
     }
-    a.send(&mut s.data, EventKind::StartSet { side: None });
+    a.send(&mut s.data, EventKind::StartSet { side: None, count_in: 0 });
     a.send(&mut s.data, EventKind::EndSet { reps: None, kg: None });
     a.sync_media(&s.data, s.images.as_ref());
 }
@@ -747,6 +749,14 @@ fn scene_events(s: &mut State, kinds: &[EventKind], ago_ms: i64) {
 /// Whether the screen should stay on (a workout is running), for hosts whose keep-awake Rune
 /// doesn't drive yet: Android's activity reads it.
 pub static KEEP_AWAKE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The voice coach wants the microphone (listening is on): Android's activity asks for the
+/// permission, and answers in [`MIC`].
+pub static WANTS_MIC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The microphone permission, as Android's activity last said: 0 not asked yet, 1 allowed,
+/// 2 refused.
+pub static MIC: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
 /// Opens the app's window (the desktop) or screen (Android) and runs it until it closes.
 pub fn run() {
@@ -867,7 +877,7 @@ pub fn run() {
                 to_first_rest(s, "squat-press-4");
                 if let Some(a) = s.active.as_mut() {
                     a.send(&mut s.data, EventKind::LogReps { reps: Some(12), kg: Some(16), exercise: None, set: None });
-                    a.send(&mut s.data, EventKind::StartSet { side: None });
+                    a.send(&mut s.data, EventKind::StartSet { side: None, count_in: 0 });
                 }
             }),
             ("delete-confirm", |s| {
@@ -890,7 +900,7 @@ pub fn run() {
                 if let Some(a) = s.active.as_mut() {
                     let mut evs = Vec::new();
                     for _ in 0..30 {
-                        evs.push(EventKind::StartSet { side: None });
+                        evs.push(EventKind::StartSet { side: None, count_in: 0 });
                         evs.push(EventKind::EndSet { reps: Some(10), kg: None });
                     }
                     for e in evs {
@@ -946,16 +956,16 @@ pub fn run() {
                 s.start_adhoc("basics-a-1");
                 let mut evs = Vec::new();
                 for _ in 0..6 {
-                    evs.push(EventKind::StartSet { side: None });
+                    evs.push(EventKind::StartSet { side: None, count_in: 0 });
                     evs.push(EventKind::EndSet { reps: Some(10), kg: None });
                 }
-                evs.push(EventKind::StartSet { side: None });
+                evs.push(EventKind::StartSet { side: None, count_in: 0 });
                 scene_events(s, &evs, -20_000);
                 s.look = player_view::Look::Classic;
             }),
             ("player-clock", |s| {
                 s.start_adhoc("basics-a-1");
-                scene_events(s, &[EventKind::StartSet { side: None }], -12_000);
+                scene_events(s, &[EventKind::StartSet { side: None, count_in: 0 }], -12_000);
                 s.look = player_view::Look::Clock;
             }),
             ("player-view-menu", |s| {
@@ -974,32 +984,37 @@ pub fn run() {
             }),
             ("player-work", |s| {
                 s.start_adhoc("basics-a-1");
-                scene_events(s, &[EventKind::StartSet { side: None }], 0);
+                scene_events(s, &[EventKind::StartSet { side: None, count_in: 0 }], 0);
+            }),
+            ("player-count-in", |s| {
+                s.start_adhoc("basics-a-1");
+                // Started 1 s ago: 2 s of the count-in to go.
+                scene_events(s, &[EventKind::start_set()], -39_000);
             }),
             ("player-rest", |s| {
                 s.start_adhoc("basics-a-1");
-                scene_events(s, &[EventKind::StartSet { side: None }, EventKind::EndSet { reps: None, kg: None }], 0);
+                scene_events(s, &[EventKind::StartSet { side: None, count_in: 0 }, EventKind::EndSet { reps: None, kg: None }], 0);
             }),
             ("player-row", |s| {
                 s.start_adhoc("basics-a-1");
                 let mut evs = Vec::new();
                 for _ in 0..6 {
-                    evs.push(EventKind::StartSet { side: None });
+                    evs.push(EventKind::StartSet { side: None, count_in: 0 });
                     evs.push(EventKind::EndSet { reps: Some(10), kg: None });
                 }
-                evs.push(EventKind::StartSet { side: None });
+                evs.push(EventKind::StartSet { side: None, count_in: 0 });
                 evs.push(EventKind::SwitchSide { side: None });
                 scene_events(s, &evs, 0);
             }),
             ("player-circuit", |s| {
                 s.start_adhoc("circuit-a-1");
-                scene_events(s, &[EventKind::StartSet { side: None }], -25_000);
+                scene_events(s, &[EventKind::StartSet { side: None, count_in: 0 }], -25_000);
             }),
             ("player-feedback", |s| {
                 s.start_adhoc("basics-a-1");
                 let mut evs = Vec::new();
                 for _ in 0..9 {
-                    evs.push(EventKind::StartSet { side: None });
+                    evs.push(EventKind::StartSet { side: None, count_in: 0 });
                     evs.push(EventKind::EndSet { reps: Some(10), kg: None });
                 }
                 scene_events(s, &evs, 0);
@@ -1008,7 +1023,7 @@ pub fn run() {
                 s.start_adhoc("basics-a-1");
                 let mut evs = Vec::new();
                 for _ in 0..9 {
-                    evs.push(EventKind::StartSet { side: None });
+                    evs.push(EventKind::StartSet { side: None, count_in: 0 });
                     evs.push(EventKind::EndSet { reps: Some(10), kg: None });
                 }
                 evs.push(EventKind::Finish { effort: Some(5), feel: None, notes: None });
@@ -1033,13 +1048,29 @@ mod tests {
     fn play_all(a: &mut Active, data: &mut Data) {
         let mut guard = 0;
         while matches!(a.state.phase, dekiru_core::player::Phase::Ready | dekiru_core::player::Phase::Rest | dekiru_core::player::Phase::Work) {
-            a.send(data, EventKind::StartSet { side: None });
+            a.send(data, EventKind::StartSet { side: None, count_in: 0 });
             a.send(data, EventKind::EndSet { reps: None, kg: None });
             a.send(data, EventKind::LogReps { reps: Some(9), kg: None, exercise: None, set: None });
             guard += 1;
             assert!(guard < 100);
         }
         a.send(data, EventKind::Finish { effort: Some(4), feel: None, notes: None });
+    }
+
+    #[test]
+    fn a_bell_outside_the_range_shows_and_can_be_stepped_past() {
+        let mut s = init_with(temp_data("bells"));
+        s.start_next();
+        let a = s.active.as_ref().expect("started");
+        let ex = a.session.exercises.iter().position(|e| e.id == "deadlift").expect("deadlift in the first workout");
+        assert_eq!(a.session.exercises[ex].range, Some([8, 8]));
+        assert_eq!(a.bell_choices(ex, None), vec![6, 8, 10]);
+        assert_eq!(a.bell_choices(ex, Some(8)), vec![6, 8, 10]);
+        // Heavier than offered: it shows, with the next size up to step to.
+        assert_eq!(a.bell_choices(ex, Some(12)), vec![6, 8, 10, 12, 14]);
+        assert_eq!(a.bell_choices(ex, Some(4)), vec![4, 6, 8, 10]);
+        // A size no list has still shows.
+        assert!(a.bell_choices(ex, Some(30)).contains(&30));
     }
 
     #[test]
@@ -1239,7 +1270,7 @@ mod tests {
         let mut s = init_with(temp_data("recover"));
         s.start_next();
         let a = s.active.as_mut().unwrap();
-        a.send(&mut s.data, EventKind::StartSet { side: None });
+        a.send(&mut s.data, EventKind::StartSet { side: None, count_in: 0 });
         a.send(&mut s.data, EventKind::EndSet { reps: Some(10), kg: None });
         let id = a.run_id.clone();
         // The app quits here; on the next launch the run comes back where it was.

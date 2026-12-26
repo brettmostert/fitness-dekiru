@@ -14,6 +14,9 @@ pub const BIG: TextStyle = TextStyle::new(22.0, 650.0);
 /// Numbers in a phone's tile strip.
 pub const MID: TextStyle = TextStyle::new(18.0, 650.0);
 
+/// A small word under an indicator (the mic button's state).
+pub const CAPTION: TextStyle = TextStyle::new(11.0, 500.0);
+
 /// Below this content width, small icon buttons drop their words and keep the tooltip.
 pub const COMPACT_BELOW: f32 = 980.0;
 

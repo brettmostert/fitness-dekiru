@@ -16,7 +16,7 @@ use rune::{Color, Cx, El, SurfaceFit, col, el, row, spacer, text};
 /// Space bar: start the set, or mark it done.
 pub fn primary_action(a: &mut Active, data: &mut Data) {
     match a.state.phase {
-        Phase::Ready | Phase::Rest => a.send(data, EventKind::StartSet { side: None }),
+        Phase::Ready | Phase::Rest => a.send(data, EventKind::start_set()),
         Phase::Work => a.send(data, EventKind::EndSet { reps: None, kg: None }),
         _ => {}
     }
@@ -277,9 +277,7 @@ fn action_bar(a: &Active) -> Option<El> {
         Phase::Rest => {
             let step = a.session.steps.get(st.i)?;
             let mut go = row().gap(8.0).child(
-                big_button("next-set", if step.auto { "Start now" } else { "Start next set" }, Kind::Primary)
-                    .grow(1.0)
-                    .on_press(act(EventKind::StartSet { side: None })),
+                big_button("next-set", if step.auto { "Start now" } else { "Start next set" }, Kind::Primary).grow(1.0).on_press(act(EventKind::start_set())),
             );
             if !st.rest_manual(&a.session) {
                 go = go.child(big_button("add-rest", "+30 s", Kind::Plain).w(96.0).min_w(96.0).on_press(act(EventKind::AddRest { seconds: Some(30) })));
@@ -309,6 +307,48 @@ fn heard_line(s: &State) -> El {
     }
 }
 
+/// What the mic button's waveform shows.
+#[derive(Clone, Copy, PartialEq)]
+enum Shows {
+    /// Flat dots: voice off, starting, failed or not allowed.
+    Still,
+    /// Waiting for you: low dots with a wave running across them.
+    Listening,
+    /// The coach talking, or you: bars as loud as the voice has been lately, newest on the right.
+    Voice([f32; 5]),
+}
+
+/// The mic button's waveform: five bars, coloured by who has the floor (the coach in the accent,
+/// you in green), the same size whatever they show so the word under them never shifts.
+///
+/// While someone speaks the bars follow the voice's loudness, sent by the voice worker about 14
+/// times a second, springing between readings. While listening, the wave is Rune's renderer's own
+/// loop at a low frame rate, so a long wait costs the app no redraws and the phone little.
+fn waveform(shows: Shows, color: Color) -> El {
+    const DOT: f32 = 3.0;
+    const TALL: f32 = 18.0;
+    const WAVE: &[rune::Beat] = &[
+        rune::Beat::new(0.0).opacity(0.45),
+        rune::Beat::new(0.35).opacity(1.0).translate(0.0, -3.0),
+        rune::Beat::new(0.7).opacity(0.45),
+        rune::Beat::new(2.0).opacity(0.45),
+    ];
+    let bar = || el().w(3.0).radius(1.5).fill(color);
+    let key = match shows {
+        Shows::Still => "still",
+        Shows::Listening => "listening",
+        Shows::Voice(_) => "voice",
+    };
+    (0..5).fold(row().key(key).h(22.0).gap(3.0).center_y(), |r, i| {
+        r.child(match shows {
+            Shows::Still => bar().h(DOT),
+            // Paced at 12 frames a second: plenty for dots, and a long wait stays cheap.
+            Shows::Listening => bar().h(DOT).looping(rune::LoopSpec::sequence(rune::Sequence::new(WAVE).delay(i as f64 * 0.18).repeating()).fps(12.0)),
+            Shows::Voice(levels) => bar().animated_height(DOT + levels[i] * (TALL - DOT), rune::Spring::SNAPPY),
+        })
+    })
+}
+
 /// The coach's state, and a press to turn listening on or off.
 fn mic(s: &State) -> El {
     let t = ui::theme();
@@ -328,40 +368,43 @@ fn mic(s: &State) -> El {
             .help(format!("Download the voice models ({mb} MB, once) so the coach can talk and listen"))
             .on_press(crate::talk::download);
     }
-    let (word, color) = match &s.coach {
-        None => ("Voice off", t.text_secondary),
+    let denied = s.voice.listen && s.coach.as_ref().is_some_and(|c| c.shared.lock().unwrap().mic_denied);
+    let off = t.text_secondary.alpha(0.6);
+    let (word, color, shows) = match &s.coach {
+        None => ("Voice off", off, Shows::Still),
         Some(c) => {
             let g = c.shared.lock().unwrap();
             match &g.status {
-                crate::voice::Status::Loading => ("Voice starting…", t.text_secondary),
-                crate::voice::Status::Failed(_) => ("Voice failed", ui::danger()),
-                crate::voice::Status::Ready if g.speaking => ("Speaking", ui::accent()),
-                crate::voice::Status::Ready if g.hearing => ("Hearing you", ui::good()),
-                crate::voice::Status::Ready if s.voice.listen => ("Listening", ui::good()),
-                crate::voice::Status::Ready => ("Cues only", t.text_secondary),
+                crate::voice::Status::Loading => ("Starting…", off, Shows::Still),
+                crate::voice::Status::Failed(_) => ("Voice failed", ui::danger(), Shows::Still),
+                crate::voice::Status::Ready if g.speaking => ("Speaking", ui::accent(), Shows::Voice(g.levels)),
+                crate::voice::Status::Ready if g.mic_denied && s.voice.listen => ("Mic not allowed", ui::warn(), Shows::Still),
+                crate::voice::Status::Ready if g.hearing => ("Hearing you", ui::good(), Shows::Voice(g.levels)),
+                crate::voice::Status::Ready if s.voice.listen => ("Listening", ui::good(), Shows::Listening),
+                crate::voice::Status::Ready => ("Cues only", off, Shows::Still),
             }
         }
     };
     let tip = match s.coach.as_ref().map(|c| c.status()) {
         Some(crate::voice::Status::Failed(e)) => format!("{e}. Press to try again"),
+        _ if denied => "The coach can't hear you: press to be asked again, or allow the microphone in Android's settings for Dekiru".into(),
         _ if s.voice.listen => "Voice commands are on. Press to turn them off (or press M)".into(),
         _ => "Press to turn voice commands on (or press M)".into(),
     };
-    row()
+    col()
         .key("mic")
         .role("button")
         .label(word)
         .help(tip)
         .focusable(true)
-        .h(40.0)
-        .px(12.0)
-        .gap(6.0)
-        .center_y()
+        .h(44.0)
+        .w(84.0)
+        .gap(1.0)
+        .center()
         .radius(radius::MD)
-        .fill(color.alpha(0.16))
         .hover(t.hover)
-        .child(el().w(8.0).h(8.0).radius(4.0).fill(color))
-        .child(text(word).font(type_::LABEL).color(color))
+        .child(waveform(shows, color))
+        .child(text(word).font(ui::CAPTION).color(t.text_secondary).truncate())
         .on_press(|s: &mut State| {
             if matches!(s.coach.as_ref().map(|c| c.status()), Some(crate::voice::Status::Failed(_))) {
                 // Try again from scratch, on whatever mic and speaker are there now.
@@ -370,6 +413,11 @@ fn mic(s: &State) -> El {
                     a.mouth = None;
                 }
                 crate::talk::ensure(s);
+                return;
+            }
+            // The microphone was refused: ask again rather than turning listening off.
+            if let Some(c) = s.coach.as_ref().filter(|c| s.voice.listen && c.shared.lock().unwrap().mic_denied) {
+                c.listen(true);
                 return;
             }
             s.voice.listen = !s.voice.listen;
@@ -646,6 +694,8 @@ struct PhaseInfo {
     word: &'static str,
     color: Color,
     clock: Option<String>,
+    /// The clock's colour: reddish through a set's count-in, else the text's.
+    clock_color: Color,
     frac: Option<f32>,
     hint: Option<&'static str>,
 }
@@ -666,15 +716,21 @@ fn phase_info(a: &Active, now: i64) -> PhaseInfo {
         Phase::Rest => ("Rest", ui::accent()),
         _ => ("", t.text_secondary),
     };
-    let mut p = PhaseInfo { word, color, clock: None, frac: None, hint: None };
+    let mut p = PhaseInfo { word, color, clock: None, clock_color: t.text, frac: None, hint: None };
     if st.phase == Phase::Ready {
         p.hint = Some("Start when you're set.");
         return p;
     }
+    let count_in = st.count_in_left(now);
     p.clock = Some(match st.phase {
         Phase::Rest if !manual && left < 0.0 => format!("+{}", mmss(-left)),
+        // The count-in: below zero, in whole seconds, up to the set's start.
+        Phase::Work if count_in > 0.0 => format!("-{}", mmss(count_in.ceil())),
         _ => mmss(a.shown_seconds(now)),
     });
+    if count_in > 0.0 {
+        p.clock_color = ui::danger();
+    }
     if st.phase == Phase::Rest && !manual {
         let total = st.i.checked_sub(1).and_then(|p| a.session.steps.get(p)).map_or(0, |p| p.rest) + st.extra;
         if total > 0 {
@@ -698,7 +754,6 @@ fn phase_info(a: &Active, now: i64) -> PhaseInfo {
 
 /// The clock card, large: the rest in every view.
 fn phase_card(a: &Active, now: i64) -> El {
-    let t = ui::theme();
     let p = phase_info(a, now);
     let mut c = col()
         .key("phase")
@@ -710,7 +765,7 @@ fn phase_card(a: &Active, now: i64) -> El {
         .fill(p.color.alpha(0.12))
         .child(text(p.word.to_uppercase()).font(type_::SECTION).color(p.color));
     if let Some(clock) = p.clock {
-        c = c.child(text(clock).font(ui::TIMER).color(t.text));
+        c = c.child(text(clock).font(ui::TIMER).color(p.clock_color));
     }
     if let Some(f) = p.frac {
         c = c.child(bar(f, p.color));
@@ -723,10 +778,9 @@ fn phase_card(a: &Active, now: i64) -> El {
 
 /// The clock card, short: the phase on the left, the clock on the right (Classic's set).
 fn phase_strip(p: &PhaseInfo) -> El {
-    let t = ui::theme();
     let mut top = row().gap(12.0).center_y().child(text(p.word.to_uppercase()).font(type_::SECTION).color(p.color).grow(1.0).min_w(0.0));
     if let Some(clock) = &p.clock {
-        top = top.child(text(clock.clone()).font(ui::TIMER_S).color(t.text));
+        top = top.child(text(clock.clone()).font(ui::TIMER_S).color(p.clock_color));
     }
     let mut c = col().key("phase").w_full().gap(8.0).px(16.0).py(12.0).radius(radius::LG).fill(p.color.alpha(0.12)).child(top);
     if let Some(f) = p.frac {
@@ -744,7 +798,7 @@ fn set_controls(a: &Active) -> El {
     let timed = a.session.steps.get(st.i).is_some_and(|x| x.work.is_some());
     let mut c = col().gap(10.0);
     match st.phase {
-        Phase::Ready => c = c.child(big_button("start-set", "Start set", Kind::Primary).w_full().on_press(act(EventKind::StartSet { side: None }))),
+        Phase::Ready => c = c.child(big_button("start-set", "Start set", Kind::Primary).w_full().on_press(act(EventKind::start_set()))),
         Phase::Work => {
             c = c.child(if timed {
                 big_button("set-done", "End early", Kind::Plain).w_full().on_press(act(EventKind::EndSet { reps: None, kg: None }))
@@ -798,23 +852,27 @@ fn keys_hint() -> El {
 
 /// The bell used for the set just finished, while it can still be changed (until the next set
 /// starts). Only for steps with a weight.
+/// A rep or bell square: under the 48 dp touch size, so a row holds more, and spaced so a
+/// thumb still finds the right one.
+const PICK: f32 = 40.0;
+
 fn bell_picker(a: &Active) -> Option<El> {
     let st = &a.state;
     let log = st.last_log()?;
     if log.skipped || !matches!(st.phase, Phase::Rest | Phase::Ready | Phase::Feedback) {
         return None;
     }
-    let choices = a.bell_choices(log.ex);
+    let choices = a.bell_choices(log.ex, log.kg);
     if choices.is_empty() {
         return None;
     }
     let ex = &a.session.exercises[log.ex];
     let [lo, hi] = ex.range?;
-    let mut grid = row().gap(8.0).flex_wrap();
+    let mut grid = row().gap(6.0).flex_wrap();
     for k in choices {
         let on = log.kg == Some(k);
         let kind = if on { Kind::Primary } else { Kind::Plain };
-        let mut b = button(format!("kg-{k}"), format!("{k}"), kind).size(ui::TOUCH, ui::TOUCH).px(0.0).on_press(act(EventKind::LogReps {
+        let mut b = button(format!("kg-{k}"), format!("{k}"), kind).size(PICK, PICK).px(0.0).on_press(act(EventKind::LogReps {
             reps: None,
             kg: Some(k),
             exercise: None,
@@ -853,11 +911,11 @@ fn rep_picker(a: &Active) -> Option<El> {
     }
     let [lo, hi] = ex.reps.unwrap_or([5, 12]);
     let (from, to) = (lo.saturating_sub(3).max(1), hi + 3);
-    let mut grid = row().gap(8.0).flex_wrap();
+    let mut grid = row().gap(6.0).flex_wrap();
     // The target range is outlined; the reps given, filled. It stays, to change the answer.
     for n in from..=to {
         let mut b = button(format!("reps-{n}"), n.to_string(), if log.reps == Some(n) { Kind::Primary } else { Kind::Plain })
-            .size(ui::TOUCH, ui::TOUCH)
+            .size(PICK, PICK)
             .px(0.0)
             .on_press(act(EventKind::LogReps { reps: Some(n), kg: None, exercise: None, set: None }));
         if (lo..=hi).contains(&n) && log.reps != Some(n) {

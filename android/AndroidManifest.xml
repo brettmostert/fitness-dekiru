@@ -8,6 +8,11 @@
         android:minSdkVersion="26"
         android:targetSdkVersion="36" />
 
+    <!-- The voice coach: hearing commands (asked for when listening is first turned on), and the
+         one-time download of its speech models. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:label="Dekiru"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"

@@ -41,8 +41,10 @@ download when you pick them.
 ## Speaking
 
 - **What's said.** `dekiru_core::coach` (see [architecture.md](architecture.md)). Each thing is
-  said once and only if it changed: the next exercise and its bell as the rest starts, the rep
-  target as the set starts, just "Set 2 of 3." when it's the same exercise again. A question
+  said once and only if it changed: a new exercise, with its rep target and bell, as its set
+  starts, and just "Set 2 of 3." when it's the same exercise again. A rest says how long it is,
+  not what's next: the screen shows that. Every set starts with a 3 s count-in (the clock shows
+  it below zero, in red), so the coach finishes before the set's clock runs. A question
   ("How many reps?") always comes last, so the answer isn't spoken over. A whole workout is
   roughly 250 to 280 words. The `whole_workouts_are_talked_through_briefly` test holds it there.
 - **Text clean-up.** `speakable()` turns `–` into "to" and `×` into "by", and expands short forms

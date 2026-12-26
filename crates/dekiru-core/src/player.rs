@@ -29,12 +29,23 @@ impl Side {
     }
 }
 
+/// Seconds between starting a set and its clock running.
+pub const COUNT_IN: u32 = 3;
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum EventKind {
     StartSet {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         side: Option<Side>,
+        /// Seconds of count-in before the set's clock starts: it shows below zero, and the coach
+        /// has time to finish what it says. 0 in sessions recorded before there was one.
+        #[serde(default, skip_serializing_if = "is_zero")]
+        count_in: u32,
     },
     EndSet {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -72,6 +83,13 @@ pub enum EventKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         notes: Option<String>,
     },
+}
+
+impl EventKind {
+    /// Starting a set, by hand, by voice, or as its rest ends: with the count-in.
+    pub fn start_set() -> EventKind {
+        EventKind::StartSet { side: None, count_in: COUNT_IN }
+    }
 }
 
 /// One thing that happened, at `at` milliseconds since the Unix epoch.
@@ -146,6 +164,15 @@ impl State {
     pub fn elapsed(&self, now: i64) -> f64 {
         let to = self.paused_at.unwrap_or(now);
         ((to - self.t0).max(0)) as f64 / 1000.0
+    }
+
+    /// Seconds of the set's count-in still to go (0 once its clock runs, and outside a set).
+    pub fn count_in_left(&self, now: i64) -> f64 {
+        if self.phase != Phase::Work {
+            return 0.0;
+        }
+        let to = self.paused_at.unwrap_or(now);
+        ((self.t0 - to).max(0)) as f64 / 1000.0
     }
 
     /// The rest now lasts until you move on (a manual rest step).
@@ -226,9 +253,9 @@ pub fn replay(session: &Session, events: &[Event]) -> State {
             continue;
         }
         match &e.kind {
-            EventKind::StartSet { side } if matches!(s.phase, Phase::Ready | Phase::Rest) => {
+            EventKind::StartSet { side, count_in } if matches!(s.phase, Phase::Ready | Phase::Rest) => {
                 s.phase = Phase::Work;
-                s.t0 = e.at;
+                s.t0 = e.at + i64::from(*count_in) * 1000;
                 s.extra = 0;
                 s.side = side.unwrap_or(Side::Right);
                 s.begun.get_or_insert(e.at);
@@ -251,12 +278,12 @@ pub fn replay(session: &Session, events: &[Event]) -> State {
                     let rests = st.rest > 0 || st.rest_manual || steps.get(s.i + 1).is_some_and(|n| n.auto);
                     next(&mut s, e.at, rests);
                 } else if let Some(last) = s.logs.last_mut() {
-                    // "Set done" was tapped, and the reps come afterwards.
+                    // "Set done" was tapped, and the reps or the bell come afterwards.
                     if last.reps.is_none() && reps.is_some() {
                         last.reps = *reps;
-                        if kg.is_some() {
-                            last.kg = *kg;
-                        }
+                    }
+                    if kg.is_some() {
+                        last.kg = *kg;
                     }
                 }
             }
@@ -324,7 +351,7 @@ pub fn due(session: &Session, s: &State, now: i64) -> Option<Event> {
             Some(Event { at: now, step: Some(s.i), kind })
         }
         Phase::Rest if session.steps.get(s.i).is_some_and(|st| st.auto) && !s.rest_manual(session) => {
-            (s.rest_left(session, now) <= 0.0).then_some(Event { at: now, step: Some(s.i), kind: EventKind::StartSet { side: None } })
+            (s.rest_left(session, now) <= 0.0).then_some(Event { at: now, step: Some(s.i), kind: EventKind::start_set() })
         }
         _ => None,
     }

@@ -61,8 +61,8 @@ no download yet: build it with `tools/commands/train.sh` and copy it there (see
 ## Status
 
 Phase 1 (plans, workouts, library, player, history) and phase 2 (the voice coach) are working on
-macOS. Android runs everything but the voice coach, on the emulator. Next up: voice on Android,
-progressive targets, and exercise videos (phase 3). There's no
+macOS, and on Android in the emulator, voice coach included. Next up: progressive targets, and
+exercise videos (phase 3). There's no
 continuous delivery: CI runs the checks, and builds are made locally.
 
 ## License

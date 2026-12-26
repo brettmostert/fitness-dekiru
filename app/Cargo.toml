@@ -17,7 +17,7 @@ path = "src/main.rs"
 default = ["voice"]
 # The voice coach: on-device speech through sherpa-onnx, the command model through ort, and the
 # model download. Without it the app works by touch alone.
-voice = ["dep:sherpa-onnx", "dep:ort", "dep:ort-sys", "dep:tokenizers", "dep:ureq", "dep:bzip2", "dep:tar"]
+voice = ["dep:ndk", "dep:sherpa-onnx", "dep:ort", "dep:ort-sys", "dep:tokenizers", "dep:ureq", "dep:bzip2", "dep:tar"]
 
 [dependencies]
 dekiru-core = { path = "../crates/dekiru-core" }
@@ -38,3 +38,8 @@ bzip2 = { version = "0.4", optional = true }
 # The local time zone's offset (localtime_r), for "today"; already in the tree through other crates.
 libc = "0.2"
 tar = { version = "0.4", optional = true }
+
+# Android's microphone and speaker for the voice coach (AAudio): Rune's voice unit has no Android
+# backend yet.
+[target.'cfg(target_os = "android")'.dependencies]
+ndk = { version = "0.9", default-features = false, features = ["audio", "api-level-26"], optional = true }

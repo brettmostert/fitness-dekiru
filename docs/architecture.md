@@ -12,7 +12,7 @@ tools/commands/roundtrip  speaks and transcribes the command model's training ph
 
 The app is the `dekiru` library: `deku` (`app/src/main.rs`) runs it on the desktop, and
 `dekiru-android` on Android ([android.md](android.md)). Its `voice` feature (on by default) is
-the voice coach and everything it needs; the Android build leaves it out for now.
+the voice coach and everything it needs.
 
 `dekiru-core` has no I/O and no UI, so most behaviour can be tested in plain unit tests: which
 step comes next, what the coach says, how a phrase is parsed. `app` is everything that touches
@@ -124,7 +124,7 @@ Skips, moves, Skip all and Pick up from today can be undone from Today's Undo ba
 | `active.rs` | A workout being played: session, event log, media, beeps, timers, auto-start. |
 | `player_view.rs` | The player, one column as on a phone: the set view and the rest view, with the buttons that move the session on in a bar pinned to the bottom. A set has three views (`Look`: Video, Classic, No video), picked from the icon in the player's header or with V, and kept as the `player.view` preference. |
 | `talk.rs` | Connects the voice coach to the player: what was heard becomes an event, with confirmation for risky commands. |
-| `voice.rs` | The speech worker thread: TTS, the microphone, voice activity detection, ASR, model downloads. |
+| `voice.rs` | The speech worker thread: TTS, the microphone, voice activity detection, ASR, model downloads. Audio goes through a `Duplex`: Rune's voice unit on the desktop, `android_audio.rs` (AAudio) on Android. |
 | `phonemes.rs` | Text to phonemes for Piper voices, from a pronunciation dictionary. |
 | `decide.rs` | Runs the command model. |
 | `files.rs` | JSON import and export through the system file dialogs. |

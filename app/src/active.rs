@@ -235,10 +235,14 @@ impl Active {
         }
     }
 
-    /// 3-2-1 ticks and a "go" at zero, on every countdown.
+    /// 3-2-1 ticks and a "go" at zero, on every countdown: a set's count-in too.
     fn beep(&mut self, now: i64) {
+        let count_in = self.state.count_in_left(now);
         let left = match self.state.phase {
+            Phase::Work if count_in > 0.0 && !self.state.paused() => count_in,
             Phase::Rest if self.state.rest_manual(&self.session) => return,
+            // A rest that ends into the next set leads into its count-in, which beeps instead.
+            Phase::Rest if self.session.steps.get(self.state.i).is_some_and(|s| s.auto) => return,
             Phase::Rest if !self.state.paused() => self.state.rest_left(&self.session, now),
             Phase::Work if !self.state.paused() => match self.state.work_left(&self.session, now) {
                 Some(l) => l,
@@ -314,27 +318,31 @@ impl Active {
     }
 
     /// The bell to use for an exercise: what was picked earlier this session, else what was
-    /// used last time if the workout allows it, else the low end of the workout's range.
+    /// used last time unless it's lighter than the workout asks (heavier is progress, and
+    /// stays), else the low end of the workout's range.
     pub fn kg_for(&self, ex: usize) -> Option<u32> {
         let e = self.session.exercises.get(ex)?;
-        let [lo, hi] = e.range?;
+        let [lo, _] = e.range?;
         let same = |l: &&player::Log| self.session.exercises[l.ex].id == e.id && !l.skipped;
         if let Some(k) = self.state.logs.iter().rev().filter(same).find_map(|l| l.kg) {
             return Some(k);
         }
         match self.last.get(&e.id).and_then(|r| r.top_kg()) {
-            Some(k) if (lo..=hi).contains(&k) => Some(k),
+            Some(k) if k >= lo => Some(k),
             _ => Some(lo),
         }
     }
 
-    /// Bells to offer for an exercise: its range, with one size either side.
-    pub fn bell_choices(&self, ex: usize) -> Vec<u32> {
+    /// Bells to offer for an exercise: its range, with one size either side, stretched to take
+    /// in `used` (the bell logged, whatever its size) and one size past it, so a heavier or
+    /// lighter bell can be picked a size at a time.
+    pub fn bell_choices(&self, ex: usize, used: Option<u32>) -> Vec<u32> {
         let Some([lo, hi]) = self.session.exercises.get(ex).and_then(|e| e.range) else { return Vec::new() };
-        let from = BELLS.iter().rposition(|&b| b < lo).unwrap_or(0);
-        let to = BELLS.iter().position(|&b| b > hi).unwrap_or(BELLS.len() - 1);
+        let (lo_any, hi_any) = used.map_or((lo, hi), |k| (lo.min(k), hi.max(k)));
+        let from = BELLS.iter().rposition(|&b| b < lo_any).unwrap_or(0);
+        let to = BELLS.iter().position(|&b| b > hi_any).unwrap_or(BELLS.len() - 1);
         let mut out: Vec<u32> = BELLS[from..=to].to_vec();
-        for k in [lo, hi] {
+        for k in [lo, hi].into_iter().chain(used) {
             if !out.contains(&k) {
                 out.push(k);
             }

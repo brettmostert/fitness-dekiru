@@ -4,8 +4,8 @@ Dekiru runs on Android as the same app: the `dekiru` library (`app/`) is the who
 `dekiru-android` crate (`android/`) only hands it to Rune's Android host. There's no Gradle
 project; Rune's CLI builds, signs and installs the APK.
 
-**Status:** the screens, plans, editors and the player work on the emulator. The voice coach is
-off on Android for now (see [Voice](#voice)).
+**Status:** the screens, plans, editors, the player and the voice coach (speaking and listening)
+work on the emulator.
 
 ## Setup (once)
 
@@ -34,11 +34,16 @@ with USB debugging on, then:
 tools/android.sh          # build, install and launch
 tools/android.sh build    # just the APK: target/android/dekiru-android/dekiru-android-arm64-v8a.apk
 tools/android.sh logs     # the app's log (adb logcat -s Rune)
+tools/android.sh run --no-default-features   # without the voice coach
 ```
 
 The first build compiles everything for arm64 and takes a few minutes; later ones are quick.
 `android/Cargo.toml` holds the build settings (`[package.metadata.rune.android]`: ABI, compile
 SDK, the Kotlin sources) and `android/AndroidManifest.xml` the app's identity (`app.dekiru`).
+
+A debug build (the default) is debuggable, so its files can be read without root:
+`adb shell run-as app.dekiru tail files/data/app.dekiru/voice.log` (the voice coach's log), or
+`ls files/data/app.dekiru` for the database and models.
 
 Drive it from the command line with `adb shell input tap X Y`, `adb shell input keyevent 4`
 (Back) and `adb exec-out screencap -p > screen.png`; `adb shell cmd uimode night yes` switches the
@@ -69,17 +74,27 @@ emulator to dark mode.
 
 ## Voice
 
-The voice coach is behind the `voice` feature of the `dekiru` crate (on by default, off for
-Android). Without it the app builds without sherpa-onnx, ort, tokenizers or the model download;
-the player has no mic button and Settings says voice isn't in this version.
+The voice coach is the same as on the desktop (speech made with Supertonic, Piper or Kokoro,
+heard with Silero and Parakeet, all on the phone), with three differences:
 
-sherpa-onnx does publish Android libraries, but as separate shared libraries
-(`libsherpa-onnx-c-api.so`, `libonnxruntime.so`), and Rune's packager puts only the app's own
-library in the APK. Turning voice on needs, in order:
+- **Audio** goes through AAudio (`app/src/android_audio.rs`), as Rune's echo-cancelled voice unit
+  has no Android backend yet: one stream for the speaker, and one for the microphone that is open
+  only while listening is on. The coach never listens while it talks, so no echo cancellation is
+  needed. voice.log notes the microphone's level once after it opens, so a muted one shows.
+- **The microphone permission** (`RECORD_AUDIO`) is asked for when listening is first turned on,
+  not at launch. `DekiruActivity` asks Android and tells the app (`WANTS_MIC`, `MIC` in
+  `app/src/lib.rs`); refused, the coach still speaks, the mic button says "Mic not allowed", and
+  pressing it asks again (or, refused for good, Android's settings for Dekiru allow it).
+- **Packaging.** sherpa-onnx's Android libraries are two shared libraries
+  (`libsherpa-onnx-c-api.so`, `libonnxruntime.so`, downloaded by its build), and Rune's packager
+  puts only the app's own library in the APK, so `tools/android.sh` adds them afterwards
+  (whatever the app's library needs that Android doesn't provide), checks nothing is missing, and
+  re-aligns and re-signs the APK. That's also why it builds with `--skip-so-check`.
 
-1. a step after `rune android build` that adds those libraries to the APK, then re-aligns and
-   re-signs it;
-2. the `RECORD_AUDIO` permission, asked for when voice is first turned on;
-3. checking that Rune's voice unit (echo cancellation, microphone and speaker) works on Android;
-4. the model download on a phone: about 610 MB, so a Wi-Fi warning, a free-space check and
-   downloads that resume.
+The models (about 610 MB for the default voice, once) download in the app as on the desktop. The
+command model (`kb-commands-v1`) has no download yet anywhere, so on a phone voice commands go
+through the grammar alone.
+
+**Memory.** With the models loaded the app takes about 1.2 GB. A phone has room; an emulator
+with 2–4 GB of RAM swaps and gets slower the longer it runs, so give the virtual device 6 GB or
+more (Device Manager, Edit, Advanced: RAM).
