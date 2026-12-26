@@ -4,6 +4,7 @@
 //! looked up here instead, in Kokoro's ready-made US or GB English dictionary. Kokoro writes a
 //! few sounds in its own shorthand ("O" for the vowel in "go"); those are swapped for the IPA
 //! that Piper's espeak-trained voices expect. Nothing else about a word's sound is changed.
+#![cfg_attr(not(feature = "voice"), allow(unused_imports, dead_code))]
 
 use std::collections::HashMap;
 use std::path::Path;

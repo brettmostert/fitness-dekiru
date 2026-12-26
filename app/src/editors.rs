@@ -608,6 +608,25 @@ fn toolbar(s: &State, title: &str, what: &str, save: impl Fn(&mut State) + 'stat
     (r, el())
 }
 
+/// Android's Back (Escape on the desktop) in an editor: closes the step form it has open, else
+/// asks once and closes on a second Back, so a stray gesture never loses an edit.
+pub fn back(s: &mut State) -> bool {
+    if s.editor.is_none() {
+        return false;
+    }
+    if wd(s).is_some_and(|w| w.form.is_some()) {
+        cancel_form(s);
+        return true;
+    }
+    if s.armed.as_deref() == Some("discard") {
+        close(s);
+    } else {
+        s.armed = Some("discard".into());
+        s.toast("Back again to close without saving");
+    }
+    true
+}
+
 fn close(s: &mut State) {
     s.armed = None;
     s.editor = None;
@@ -1492,7 +1511,7 @@ pub fn picker_sheet(s: &State) -> El {
         .fill(t.card)
         .radius(20.0)
         .pt(8.0)
-        .pb(16.0)
+        .pb(16.0 + ui::bottom_inset())
         .child(row().w_full().center().pb(4.0).child(el().w(36.0).h(4.0).radius(2.0).fill(t.text_secondary.alpha(0.5))));
     sheet = if tall { sheet.h_frac(0.7).child(content.min_h(0.0).grow(1.0)) } else { sheet.child(content) };
     col()

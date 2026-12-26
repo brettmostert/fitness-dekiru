@@ -8,7 +8,9 @@
 //!
 //! While the coach is talking the microphone is ignored (and for a short tail after), so it never
 //! takes its own words for a command.
+#![cfg_attr(not(feature = "voice"), allow(unused_imports, dead_code))]
 
+#[cfg(feature = "voice")]
 use sherpa_onnx::{
     GenerationConfig, LinearResampler, OfflineRecognizer, OfflineRecognizerConfig, OfflineTts, OfflineTtsConfig, VadModelConfig, VoiceActivityDetector,
 };
@@ -358,6 +360,7 @@ pub fn download(dir: PathBuf, packs: Vec<Pack>, wake: Option<rune::Waker>) -> Ar
 }
 
 /// Counts bytes as they are read, for the progress bar.
+#[cfg(feature = "voice")]
 struct Counting<'a, R> {
     inner: R,
     progress: &'a Mutex<Progress>,
@@ -365,6 +368,7 @@ struct Counting<'a, R> {
     since_wake: u64,
 }
 
+#[cfg(feature = "voice")]
 impl<R: Read> Read for Counting<'_, R> {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         let n = self.inner.read(buf)?;
@@ -380,6 +384,12 @@ impl<R: Read> Read for Counting<'_, R> {
     }
 }
 
+#[cfg(not(feature = "voice"))]
+fn fetch(pack: &Pack, _: &Path, _: &Mutex<Progress>, _: Option<&rune::Waker>) -> Result<(), String> {
+    Err(format!("{}: voice isn't in this build", pack.title))
+}
+
+#[cfg(feature = "voice")]
 fn fetch(pack: &Pack, dir: &Path, progress: &Mutex<Progress>, wake: Option<&rune::Waker>) -> Result<(), String> {
     if !SOURCES.iter().any(|s| pack.url.starts_with(s)) {
         return Err(format!("{}: not a known model source", pack.title));
@@ -502,7 +512,14 @@ impl Coach {
         std::thread::Builder::new()
             .name("kb-voice".into())
             .spawn(move || {
-                if let Err(e) = worker(&dir, style, rx, &sh, wake.as_ref(), open, &done_tx) {
+                #[cfg(feature = "voice")]
+                let result = worker(&dir, style, rx, &sh, wake.as_ref(), open, &done_tx);
+                #[cfg(not(feature = "voice"))]
+                let result: Result<(), String> = {
+                    let _ = (dir, style, rx, open);
+                    Err("Voice isn't in this build yet".to_string())
+                };
+                if let Err(e) = result {
                     log(&format!("failed: {e}"));
                     sh.lock().unwrap().status = Status::Failed(e);
                     if let Some(w) = &wake {
@@ -551,6 +568,7 @@ impl Coach {
 }
 
 /// A loaded voice, and how to turn text into its audio at the voice unit's rate.
+#[cfg(feature = "voice")]
 struct Voicebox {
     tts: OfflineTts,
     style: VoiceStyle,
@@ -559,6 +577,7 @@ struct Voicebox {
     to_io: LinearResampler,
 }
 
+#[cfg(feature = "voice")]
 impl Voicebox {
     fn load(dir: &Path, style: VoiceStyle) -> Result<Voicebox, String> {
         let t0 = Instant::now();
@@ -632,6 +651,7 @@ impl Voicebox {
     }
 }
 
+#[cfg(feature = "voice")]
 fn recogniser(dir: &Path) -> Result<OfflineRecognizer, String> {
     let d = dir.join(LISTEN_DIR);
     let f = |n: &str| Some(d.join(n).to_string_lossy().into_owned());
@@ -645,6 +665,7 @@ fn recogniser(dir: &Path) -> Result<OfflineRecognizer, String> {
     OfflineRecognizer::create(&cfg).ok_or_else(|| "Couldn't load the speech recognition model".to_string())
 }
 
+#[cfg(feature = "voice")]
 fn vad(dir: &Path) -> Result<VoiceActivityDetector, String> {
     let mut cfg = VadModelConfig::default();
     cfg.silero_vad.model = Some(dir.join("silero_vad.onnx").to_string_lossy().into_owned());
@@ -661,6 +682,7 @@ fn vad(dir: &Path) -> Result<VoiceActivityDetector, String> {
 }
 
 /// Text made ready for the voice: digits it reads well, symbols it may not.
+#[cfg_attr(not(feature = "voice"), allow(dead_code))]
 fn speakable(text: &str) -> String {
     let text = text.replace('–', " to ").replace('×', " by ");
     // Short forms are said in full, whole words only: "Wed" is Wednesday, "16kg" is 16 kilos.
@@ -700,6 +722,7 @@ fn speakable(text: &str) -> String {
 }
 
 /// A new voice, or only a new speed. A voice that won't load leaves the old one talking.
+#[cfg(feature = "voice")]
 fn switch_voice(dir: &Path, mouth: &mut Voicebox, st: VoiceStyle) {
     if (st.engine, st.voice) == (mouth.style.engine, mouth.style.voice) {
         mouth.style.speed = st.speed;
@@ -711,6 +734,7 @@ fn switch_voice(dir: &Path, mouth: &mut Voicebox, st: VoiceStyle) {
     }
 }
 
+#[cfg(feature = "voice")]
 fn worker(
     dir: &Path,
     style: VoiceStyle,
@@ -960,7 +984,7 @@ fn worker(
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "voice"))]
 mod tests {
     use super::*;
 

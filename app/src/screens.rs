@@ -2229,6 +2229,9 @@ fn voice_card(s: &State) -> El {
     let mut c = card().key("voice").gap(12.0).child(h2("Voice coach")).child(muted(
         "The coach reads out each set, rest and what's next, and listens for commands such as \"done, twelve reps\". Speech is made and understood on this device: no audio leaves it.",
     ));
+    if !cfg!(feature = "voice") {
+        return c.child(text("The voice coach isn't in this version of the app yet.").font(type_::BODY).color(t.text).wrap());
+    }
     let downloading = s.download.as_ref().map(|d| d.lock().unwrap().clone());
     if let Some(p) = &downloading {
         let f = if p.total == 0 { 0.0 } else { p.done as f32 / p.total as f32 };

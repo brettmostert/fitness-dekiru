@@ -312,6 +312,10 @@ fn heard_line(s: &State) -> El {
 /// The coach's state, and a press to turn listening on or off.
 fn mic(s: &State) -> El {
     let t = ui::theme();
+    // A build without the voice coach (Android, for now) has no mic to offer.
+    if !cfg!(feature = "voice") {
+        return el();
+    }
     if let Some(d) = &s.download {
         let p = d.lock().unwrap().clone();
         let pct = (p.done * 100).checked_div(p.total).unwrap_or(0);

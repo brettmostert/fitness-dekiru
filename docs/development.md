@@ -57,7 +57,7 @@ DEKIRU_DB=$(mktemp -d)/snap.db target/debug/deku --snap out.png --scene player-r
 
 `DEKIRU_TODAY=2026-12-28` sets the date the app takes as today, for the plan's dates (Today, missed
 sessions, the plan grid). `DEKIRU_THEME=light` (or `dark`) overrides the theme, which otherwise
-follows Settings (Match system by default). The scenes are listed in `app/src/main.rs` (`today`, `plan`, `workouts`, `workouts-filter-sheet`, `edit-workout`, `edit-stage-sheet`,
+follows Settings (Match system by default). The scenes are listed in `app/src/lib.rs` (`today`, `plan`, `workouts`, `workouts-filter-sheet`, `edit-workout`, `edit-stage-sheet`,
 `settings-voice`, `today-skipped`, `today-missed`, `today-reschedule`, `workout-planned-next`, `plan-reset-confirm`, `plan-repeat-week`, `plan-remove-week-confirm`, `player`, `player-classic`, `player-clock`, `player-view-menu`, `player-rest-video`, `player-rest-clock`, `player-work`, `player-rest`, `player-bell`, `player-circuit`,
 `player-feedback`, `player-done`, …). Check changes at a phone size (390×844) as well as a desktop
 size. The layout follows the window's width (`app/src/ui.rs`):
@@ -75,7 +75,7 @@ A snapshot takes the window width from `--size`. The window can be made as narro
 
 | What | Where |
 |---|---|
-| Database | `~/Library/Application Support/app.dekiru/dekiru.db` |
+| Database | `~/Library/Application Support/app.dekiru/dekiru.db` (Android: the app's private storage, see [android.md](android.md)) |
 | Voice models | `…/app.dekiru/models/` (downloaded by the app, or copied in) |
 | Voice log, recent clips (only with Keep recordings on) | `…/app.dekiru/voice.log`, `…/app.dekiru/voice-clips/` |
 | Built-in content | `assets/` (inside the bundle: `Dekiru.app/Contents/Resources/assets`) |

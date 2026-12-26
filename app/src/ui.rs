@@ -31,6 +31,28 @@ thread_local! {
     static COMPACT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static PHONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static DARK: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    static INSETS: std::cell::Cell<([f32; 4], f32)> = const { std::cell::Cell::new(([0.0; 4], 0.0)) };
+}
+
+/// Set once per frame: the system bars' insets (`[top, right, bottom, left]`, from Android's
+/// status and gesture bars; none on the desktop) and the soft keyboard's height.
+pub fn set_insets(safe: [f32; 4], keyboard: f32) {
+    INSETS.with(|c| c.set((safe, keyboard)));
+}
+
+/// The system bars' insets, `[top, right, bottom, left]`.
+pub fn safe() -> [f32; 4] {
+    INSETS.with(|c| c.get().0)
+}
+
+/// How far the soft keyboard reaches up from the bottom, 0 when it is closed.
+pub fn keyboard() -> f32 {
+    INSETS.with(|c| c.get().1)
+}
+
+/// What the bottom of the screen loses: the gesture bar, or the keyboard when it is open.
+pub fn bottom_inset() -> f32 {
+    safe()[2].max(keyboard())
 }
 
 /// Light, dark, or as the system is: pref `theme`.

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/dekiru-core", "crates/dekiru-store", "app", "tools/commands/roundtrip"]
+members = ["crates/dekiru-core", "crates/dekiru-store", "app", "android", "tools/commands/roundtrip"]
 
 [workspace.package]
 edition = "2024"

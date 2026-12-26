@@ -1,0 +1,22 @@
+[package]
+name = "dekiru-android"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+description = "Dekiru on Android: the app library, loaded by Rune's Android host."
+
+[lib]
+crate-type = ["cdylib"]
+
+# `rune android run` (from this folder) reads these.
+[package.metadata.rune.android]
+abis = ["arm64-v8a"]
+# Rune's Kotlin uses Android 14 (API 34) classes.
+compile_sdk = 36
+sources = ["kotlin"]
+
+[dependencies]
+# Voice is off on Android until sherpa-onnx's own libraries are packaged with the app.
+dekiru = { path = "../app", default-features = false }
+rune = { workspace = true, default-features = true }

@@ -3,11 +3,16 @@
 Three crates, plus tooling:
 
 ```
-app/                  dekiru: window, screens, editors, player view, voice coach   (binary: deku)
+app/                  dekiru: the app (library), window, screens, player, voice coach  (binary: deku)
  ├─ crates/dekiru-core    domain model, sessions, event-replay player, coach lines, command grammar
  └─ crates/dekiru-store   SQLite, JSON history and backups
+android/              dekiru-android: hands the dekiru library to Rune's Android host (cdylib)
 tools/commands/roundtrip  speaks and transcribes the command model's training phrases (tooling only)
 ```
+
+The app is the `dekiru` library: `deku` (`app/src/main.rs`) runs it on the desktop, and
+`dekiru-android` on Android ([android.md](android.md)). Its `voice` feature (on by default) is
+the voice coach and everything it needs; the Android build leaves it out for now.
 
 `dekiru-core` has no I/O and no UI, so most behaviour can be tested in plain unit tests: which
 step comes next, what the coach says, how a phrase is parsed. `app` is everything that touches
@@ -113,8 +118,8 @@ Skips, moves, Skip all and Pick up from today can be undone from Today's Undo ba
 
 | File | Role |
 |---|---|
-| `main.rs` | App state, the window, navigation (the phone's bottom bar, the sidebar or rail on a wider window), keyboard handling, snapshot scenes. |
-| `data.rs` | Where files live (database, assets), the store, cached lists for the screens, moving data from the old app name. |
+| `lib.rs` | App state, the window, navigation (the phone's bottom bar, the sidebar or rail on a wider window), Back, keyboard handling, snapshot scenes. `main.rs` only runs it. |
+| `data.rs` | Where files live (database, assets; on Android, assets unpacked from the library), the store, cached lists for the screens, moving data from the old app name. |
 | `screens.rs`, `editors.rs` | The screens reached from the navigation, and the editors for exercises, routines, workouts and plans. On a phone, tables become list rows, editors fill the screen and pickers open as bottom sheets. |
 | `active.rs` | A workout being played: session, event log, media, beeps, timers, auto-start. |
 | `player_view.rs` | The player, one column as on a phone: the set view and the rest view, with the buttons that move the session on in a bar pinned to the bottom. A set has three views (`Look`: Video, Classic, No video), picked from the icon in the player's header or with V, and kept as the `player.view` preference. |
@@ -123,7 +128,7 @@ Skips, moves, Skip all and Pick up from today can be undone from Today's Undo ba
 | `phonemes.rs` | Text to phonemes for Piper voices, from a pronunciation dictionary. |
 | `decide.rs` | Runs the command model. |
 | `files.rs` | JSON import and export through the system file dialogs. |
-| `ui.rs`, `icons.rs` | Shared colours, buttons and icons, and the layout widths (`ui::phone()`, `ui::compact()`). |
+| `ui.rs`, `icons.rs` | Shared colours, buttons and icons, the theme (`ui::dark()`), the layout widths (`ui::phone()`, `ui::compact()`) and the system bars' insets (`ui::safe()`, `ui::keyboard()`). |
 
 The UI is [Rune](https://github.com/anomalyco/rune), pinned to one commit in the workspace
 `Cargo.toml` because Rune is pre-release. Move that pin deliberately and run the snapshots

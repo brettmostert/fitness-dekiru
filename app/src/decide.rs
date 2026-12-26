@@ -5,21 +5,27 @@
 //!
 //! The folder holds the model, its tokenizer, and `decider.json`: the exact wording it was
 //! trained with and the commands each screen allows, so the prompt here can't drift from training.
+#![cfg_attr(not(feature = "voice"), allow(unused_imports, dead_code))]
 use std::collections::HashMap;
 use std::path::Path;
 
+#[cfg(feature = "voice")]
 use ort::session::Session;
+#[cfg(feature = "voice")]
 use ort::value::Tensor;
+#[cfg(feature = "voice")]
 use tokenizers::Tokenizer;
 
 /// The command model's folder, inside the models folder.
 pub const DIR: &str = "kb-commands-v1";
 
 // sherpa-onnx links onnxruntime statically; `ort` is handed that copy rather than loading its own.
+#[cfg(feature = "voice")]
 unsafe extern "C" {
     fn OrtGetApiBase() -> *const ort_sys::OrtApiBase;
 }
 
+#[cfg(feature = "voice")]
 fn use_linked_onnxruntime() -> Result<(), String> {
     static ONCE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let ok = *ONCE.get_or_init(|| unsafe {
@@ -37,6 +43,7 @@ fn use_linked_onnxruntime() -> Result<(), String> {
     if ok { Ok(()) } else { Err("onnxruntime is too old for the command model".into()) }
 }
 
+#[cfg(feature = "voice")]
 #[derive(serde::Deserialize)]
 struct Prompt {
     /// With `{screen}` and `{heard}`.
@@ -61,8 +68,10 @@ pub struct Decision {
 }
 
 /// The question half of the model's input: token ids, where each option's [MASK] sits, the options.
+#[cfg(feature = "voice")]
 type Head = (Vec<i64>, Vec<i64>, Vec<String>);
 
+#[cfg(feature = "voice")]
 pub struct Decider {
     session: Session,
     tok: Tokenizer,
@@ -79,11 +88,13 @@ pub struct Decider {
 
 /// ONNX Runtime allows one environment per process: made once, shared by every load (the coach
 /// restarts when the voice changes or the audio comes back).
+#[cfg(feature = "voice")]
 fn environment() -> Result<ort::environment::Environment, String> {
     static ENV: std::sync::OnceLock<Result<ort::environment::Environment, String>> = std::sync::OnceLock::new();
     ENV.get_or_init(|| ort::init().with_name("kb-commands").build().map_err(|e| e.to_string())).clone()
 }
 
+#[cfg(feature = "voice")]
 impl Decider {
     pub fn installed(models: &Path) -> bool {
         let d = models.join(DIR);
@@ -173,6 +184,7 @@ impl Decider {
     }
 }
 
+#[cfg(feature = "voice")]
 fn softmax(logits: &[f32], t: f32) -> Vec<f32> {
     let m = logits.iter().fold(f32::MIN, |a, &b| a.max(b));
     let e: Vec<f32> = logits.iter().map(|&l| ((l - m) / t).exp()).collect();
@@ -180,7 +192,7 @@ fn softmax(logits: &[f32], t: f32) -> Vec<f32> {
     e.into_iter().map(|x| x / s).collect()
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "voice"))]
 mod tests {
     use super::*;
 

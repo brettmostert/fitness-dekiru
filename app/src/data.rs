@@ -7,10 +7,19 @@ use std::path::{Path, PathBuf};
 const BUNDLED_PLAN: &str = "plans/kb-12wk-8-24.kbplan.json";
 const LIBRARY: &str = "library/exercises.json";
 
-/// The app's assets: inside the bundle when packaged, else the repo's `assets/` folder.
+/// Every file of `assets/`, by its path inside it: carried in the Android build (build.rs), empty
+/// elsewhere.
+const BUNDLED: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/bundled_assets.rs"));
+
+/// The app's assets: inside the bundle when packaged, else the repo's `assets/` folder. On
+/// Android, the files the app carries, unpacked once per version into its own storage.
 pub fn assets_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("DEKIRU_ASSETS").filter(|d| !d.is_empty()) {
         return dir.into();
+    }
+    if !BUNDLED.is_empty() {
+        static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        return DIR.get_or_init(unpack_assets).clone();
     }
     if let Ok(exe) = std::env::current_exe()
         && let Some(res) = exe.parent().and_then(Path::parent).map(|c| c.join("Resources/assets"))
@@ -30,6 +39,29 @@ pub fn db_path() -> PathBuf {
     move_old_data(&dir);
     std::fs::create_dir_all(&dir).ok();
     dir.join(DB)
+}
+
+/// Writes the carried assets beside the database, unless this version's are already there.
+fn unpack_assets() -> PathBuf {
+    let dir = db_path().with_file_name("assets");
+    let total: usize = BUNDLED.iter().map(|(_, b)| b.len()).sum();
+    let stamp = format!("{} {} {total}", env!("CARGO_PKG_VERSION"), BUNDLED.len());
+    let stamp_file = dir.join(".unpacked");
+    if std::fs::read_to_string(&stamp_file).ok().as_deref() == Some(stamp.as_str()) {
+        return dir;
+    }
+    for (rel, bytes) in BUNDLED {
+        let path = dir.join(rel);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).ok();
+        }
+        if let Err(e) = std::fs::write(&path, bytes) {
+            eprintln!("deku: can't unpack {rel}: {e}");
+            return dir;
+        }
+    }
+    std::fs::write(&stamp_file, stamp).ok();
+    dir
 }
 
 /// The app's id: its data folder, and the macOS bundle identifier (`tools/bundle-macos.sh`).
