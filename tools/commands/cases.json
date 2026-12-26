@@ -1,0 +1,900 @@
+{
+ "tune": [
+  {
+   "screen": "Set in progress: Goblet squat, set 2 of 3, target 10-12 reps, 16 kg",
+   "heard": "Done, twelve reps.",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Goblet squat, set 2 of 3, target 10-12 reps, 16 kg",
+   "heard": "okay that's it",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Goblet squat, set 2 of 3, target 10-12 reps, 16 kg",
+   "heard": "Dun and",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 1 of 4, target 12-15 reps, 16 kg",
+   "heard": "finished fifteen",
+   "want": "end_set"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "I only got nine",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "used the eighteen",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "give me thirty more seconds",
+   "want": "more_rest"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "I need another minute",
+   "want": "more_rest"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "I'm ready, let's go",
+   "want": "start"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "Skillet.",
+   "want": "skip"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "what's after this",
+   "want": "tell_whats_next"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "how much rest do I have",
+   "want": "tell_time_left"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "hold on, phone's ringing",
+   "want": "pause"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "honey can you grab the door",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "no wait that's wrong, undo",
+   "want": "undo"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "Say that again?",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Ready: Goblet squat set 3 of 3, target 10-12 reps, 16 kg",
+   "heard": "Stuff.",
+   "want": "start"
+  },
+  {
+   "screen": "Ready: Goblet squat set 3 of 3, target 10-12 reps, 16 kg",
+   "heard": "skip this one, my knee hurts",
+   "want": "skip"
+  },
+  {
+   "screen": "Ready: Goblet squat set 3 of 3, target 10-12 reps, 16 kg",
+   "heard": "how many reps again",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Paused during Goblet squat set 3 of 3",
+   "heard": "okay carry on",
+   "want": "resume"
+  },
+  {
+   "screen": "Set in progress: Suitcase carry, left side, 30 s",
+   "heard": "other side",
+   "want": "switch_side"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "pretty tough, eight",
+   "want": "effort"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "Seven.",
+   "want": "effort"
+  },
+  {
+   "screen": "Set in progress: Goblet squat, set 2 of 3, target 10-12 reps, 16 kg",
+   "heard": "stop listening",
+   "want": "stop_listening"
+  }
+ ],
+ "held": [
+  {
+   "screen": "Set in progress: Kettlebell swing, set 3 of 5, target 15 reps, 20 kg",
+   "heard": "that's me done",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Kettlebell swing, set 3 of 5, target 15 reps, 20 kg",
+   "heard": "fifteen, phew",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Kettlebell swing, set 3 of 5, target 15 reps, 20 kg",
+   "heard": "wait I need a second",
+   "want": "pause"
+  },
+  {
+   "screen": "Set in progress: Kettlebell swing, set 3 of 5, target 15 reps, 20 kg",
+   "heard": "can't do any more",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Kettlebell swing, set 3 of 5, target 15 reps, 20 kg",
+   "heard": "swap hands",
+   "want": "switch_side"
+  },
+  {
+   "screen": "Set in progress: Kettlebell swing, set 3 of 5, target 15 reps, 20 kg",
+   "heard": "skip the rest of these",
+   "want": "skip"
+  },
+  {
+   "screen": "Set in progress: Kettlebell swing, set 3 of 5, target 15 reps, 20 kg",
+   "heard": "how many have I got left",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Set in progress: Kettlebell swing, set 3 of 5, target 15 reps, 20 kg",
+   "heard": "Don.",
+   "want": "end_set"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "that was thirteen",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "I went with the twenty four",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "can I have a bit longer",
+   "want": "more_rest"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "right, next one",
+   "want": "start"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "what are we doing next",
+   "want": "tell_whats_next"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "time?",
+   "want": "tell_time_left"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "oops wrong number, take that back",
+   "want": "undo"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "okay google what's the weather",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "yeah I'll be there in five minutes",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "let's skip this exercise",
+   "want": "skip"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "Go.",
+   "want": "start"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "what weight am I using",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "okay starting",
+   "want": "start"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "I'll pass on this one",
+   "want": "skip"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "what is this exercise",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Paused during Kettlebell swing set 3 of 5",
+   "heard": "alright back to it",
+   "want": "resume"
+  },
+  {
+   "screen": "Paused during Kettlebell swing set 3 of 5",
+   "heard": "go again",
+   "want": "resume"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "easy, like a four",
+   "want": "effort"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "ten, that destroyed me",
+   "want": "effort"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "Six.",
+   "want": "effort"
+  },
+  {
+   "screen": "Set in progress: Kettlebell swing, set 3 of 5, target 15 reps, 20 kg",
+   "heard": "turn off the microphone",
+   "want": "stop_listening"
+  },
+  {
+   "screen": "Resting after Clean and press set 1 of 3. Next: Clean and press set 2 of 3",
+   "heard": "stop talking to me",
+   "want": "stop_listening"
+  }
+ ],
+ "real": [
+  {
+   "screen": "Ready: Glute bridge, warm-up, target 10 reps",
+   "heard": "Stop.",
+   "want": "pause"
+  },
+  {
+   "screen": "Ready: Glute bridge, warm-up, target 10 reps",
+   "heard": "Start.",
+   "want": "start"
+  },
+  {
+   "screen": "Set in progress: Glute bridge, warm-up, target 10 reps",
+   "heard": "Stun.",
+   "want": "end_set"
+  },
+  {
+   "screen": "Resting after Floor press set 1 of 3. Next: Floor press set 2 of 3",
+   "heard": "Undo.",
+   "want": "undo"
+  },
+  {
+   "screen": "Resting after Floor press set 1 of 3. Next: Floor press set 2 of 3",
+   "heard": "Next.",
+   "want": "start"
+  },
+  {
+   "screen": "Resting after Floor press set 1 of 3. Next: Floor press set 2 of 3",
+   "heard": "Skip.",
+   "want": "skip"
+  },
+  {
+   "screen": "Resting after Floor press set 1 of 3. Next: Floor press set 2 of 3",
+   "heard": "Start.",
+   "want": "start"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "Pause.",
+   "want": "pause"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "Second X to leave a hot day.",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "You should run away, didn't mine?",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "One, two, three.",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "Done.",
+   "want": "end_set"
+  },
+  {
+   "screen": "Resting after Floor press set 1 of 3. Next: Floor press set 2 of 3",
+   "heard": "Start the next one.",
+   "want": "start"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "Okay.",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "Mm.",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "Hmm.",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "Snake Deep.",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "Stop.",
+   "want": "pause"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "End the session.",
+   "want": "end_workout"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "And end.",
+   "want": "end_workout"
+  },
+  {
+   "screen": "Set in progress: Floor press, set 1 of 3, target 8-10 reps each side, 8 kg",
+   "heard": "Done, 12 reps.",
+   "want": "end_set"
+  },
+  {
+   "screen": "Resting after Floor press set 1 of 3. Next: Floor press set 2 of 3",
+   "heard": "Give me another minute.",
+   "want": "more_rest"
+  },
+  {
+   "screen": "Resting after Floor press set 1 of 3. Next: Floor press set 2 of 3",
+   "heard": "I did ten with the twenty.",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Floor press set 1 of 3. Next: Floor press set 2 of 3",
+   "heard": "Skip it.",
+   "want": "skip"
+  }
+ ],
+ "wide": [
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "and that's the lot",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "fourteen, that's me",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "finished, finally",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "I'm finished",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "dumb",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "that's twelve, I'm out",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "okay done done done",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "no more, I'm cooked",
+   "want": "end_set"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "hang on, my grip's going",
+   "want": "pause"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "wait, wait, someone's calling",
+   "want": "pause"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "hold up a sec",
+   "want": "pause"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "can we stop for a second",
+   "want": "pause"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "skip these, my back's sore",
+   "want": "skip"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "not doing swings today",
+   "want": "skip"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "let's move on from these",
+   "want": "skip"
+  },
+  {
+   "screen": "Set in progress: Suitcase carry, right side, 40 s",
+   "heard": "swapping to the left",
+   "want": "switch_side"
+  },
+  {
+   "screen": "Set in progress: Suitcase carry, right side, 40 s",
+   "heard": "other hand now",
+   "want": "switch_side"
+  },
+  {
+   "screen": "Set in progress: Suitcase carry, right side, 40 s",
+   "heard": "change arms",
+   "want": "switch_side"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "how many am I meant to do",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "what was the target again",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "is this the sixteen",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "what comes after swings",
+   "want": "tell_whats_next"
+  },
+  {
+   "screen": "Set in progress: Suitcase carry, right side, 40 s",
+   "heard": "how long's left on this",
+   "want": "tell_time_left"
+  },
+  {
+   "screen": "Set in progress: Suitcase carry, right side, 40 s",
+   "heard": "how many seconds to go",
+   "want": "tell_time_left"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "eleven, twelve, thirteen",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "come on, come on",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "oh god",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "no, I said the red one",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "can you turn the music up",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "I'm going to stop now, end it",
+   "want": "end_workout"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "forget it, I'm finishing the workout",
+   "want": "end_workout"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "shut up for a bit",
+   "want": "stop_listening"
+  },
+  {
+   "screen": "Set in progress: Two-hand swing, set 2 of 4, target 12-15 reps, 16 kg",
+   "heard": "stop hearing me",
+   "want": "stop_listening"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "eleven that time",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "I only managed eight",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "put twelve down",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "I swapped to the twelve kilo",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "it was ten not twelve",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "I used a heavier one, the twenty",
+   "want": "log"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "alright let's go again",
+   "want": "start"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "okay ready for the next",
+   "want": "start"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "let's get it done",
+   "want": "start"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "go on then",
+   "want": "start"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "starting now",
+   "want": "start"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "I need longer",
+   "want": "more_rest"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "give us a bit more",
+   "want": "more_rest"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "not yet, still breathing hard",
+   "want": "more_rest"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "thirty more",
+   "want": "more_rest"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "one more minute please",
+   "want": "more_rest"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "skip the last set",
+   "want": "skip"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "I'll leave the third one",
+   "want": "skip"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "pause the rest timer",
+   "want": "pause"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "wait, don't count yet",
+   "want": "pause"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "no that's not what I did",
+   "want": "undo"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "go back, wrong",
+   "want": "undo"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "undo the last one",
+   "want": "undo"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "what's coming up",
+   "want": "tell_whats_next"
+  },
+  {
+   "screen": "Resting after Kettlebell swing set 4 of 4. Next: Goblet squat set 1 of 3",
+   "heard": "what's after the swings",
+   "want": "tell_whats_next"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "how long have I got left",
+   "want": "tell_time_left"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "how much rest is there",
+   "want": "tell_time_left"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "is my rest nearly over",
+   "want": "tell_time_left"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "what weight was that",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "which set am I on",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "yeah no I'm at the gym",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "pass me the water",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "phew",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "that's enough for today",
+   "want": "end_workout"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "I'm stopping the workout here",
+   "want": "end_workout"
+  },
+  {
+   "screen": "Resting after Goblet squat set 2 of 3. Next: Goblet squat set 3 of 3",
+   "heard": "can you switch the microphone off",
+   "want": "stop_listening"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "right, here goes",
+   "want": "start"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "okay, off we go",
+   "want": "start"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "commence",
+   "want": "start"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "goal",
+   "want": "start"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "let's do it",
+   "want": "start"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "skip get-ups",
+   "want": "skip"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "I'm not doing this one",
+   "want": "skip"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "how many reps is this",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "what weight do I need",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "what's after this one",
+   "want": "tell_whats_next"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "hold on, let me get the bell",
+   "want": "pause"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "where's my towel",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Ready: Turkish get-up set 1 of 2, target 3 reps each side, 12 kg",
+   "heard": "abandon the workout",
+   "want": "end_workout"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "sorted, I'm here again",
+   "want": "resume"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "let's keep at it",
+   "want": "resume"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "let's pick it up again",
+   "want": "resume"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "unpause it",
+   "want": "resume"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "resum\u00e9",
+   "want": "resume"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "skip this exercise",
+   "want": "skip"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "what was I doing",
+   "want": "tell_current_exercise"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "sorry, I'm on the phone",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "I'm done, end it",
+   "want": "end_workout"
+  },
+  {
+   "screen": "Paused during Floor press set 3 of 3",
+   "heard": "let's finish here",
+   "want": "end_workout"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "eight I'd say",
+   "want": "effort"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "pretty easy, three",
+   "want": "effort"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "nine, I'm wrecked",
+   "want": "effort"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "a solid seven",
+   "want": "effort"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "five",
+   "want": "effort"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "fairly hard, like a seven",
+   "want": "effort"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "thanks coach",
+   "want": "not_for_coach"
+  },
+  {
+   "screen": "Finished workout. Asking how hard it was, 1 to 10",
+   "heard": "no wait, revert the last thing",
+   "want": "undo"
+  }
+ ]
+}

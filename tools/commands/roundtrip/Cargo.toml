@@ -1,0 +1,10 @@
+[package]
+name = "roundtrip"
+description = "Speaks the command model's training phrases with the app's voices and writes down what Parakeet hears."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+sherpa-onnx = "2.0.4"

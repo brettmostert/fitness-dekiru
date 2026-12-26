@@ -1,0 +1,12 @@
+# Python here is tooling: the command model's training scripts and the one-off plan converter.
+target-version = "py312"
+line-length = 160
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# `l` for a line is fine in short scripts.
+ignore = ["E741"]
+
+[lint.per-file-ignores]
+# The training scripts put their own folder on sys.path before importing common.py.
+"tools/commands/*.py" = ["E402"]

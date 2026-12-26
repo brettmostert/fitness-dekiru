@@ -1,0 +1,223 @@
+{
+  "format": "kblibrary/2",
+  "equipment": [
+    {
+      "id": "kettlebell",
+      "name": "Kettlebell"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "deadlift",
+      "name": "Kettlebell deadlift",
+      "equipment": "kettlebell",
+      "muscles": [
+        "Glutes",
+        "Hamstrings",
+        "Back"
+      ],
+      "cue": "Push hips back, shins vertical, spine flat.",
+      "media": {
+        "video": [
+          "kettlebell-deadlift.mp4"
+        ],
+        "image": "deadlift-poster.jpg"
+      }
+    },
+    {
+      "id": "goblet-squat",
+      "name": "Goblet squat",
+      "equipment": "kettlebell",
+      "muscles": [
+        "Quads",
+        "Glutes",
+        "Core"
+      ],
+      "cue": "Chest proud, elbows inside the knees, pause 1–2 s at the bottom.",
+      "media": {
+        "video": [
+          "goblet-squat.mp4"
+        ]
+      }
+    },
+    {
+      "id": "single-arm-row",
+      "name": "Single-arm row",
+      "equipment": "kettlebell",
+      "perSide": true,
+      "muscles": [
+        "Lats",
+        "Mid-back",
+        "Core"
+      ],
+      "cue": "Pull the elbow to the hip pocket, chest square.",
+      "media": {
+        "video": [
+          "single-arm-row-right.mp4",
+          "single-arm-row-left.mp4"
+        ]
+      }
+    },
+    {
+      "id": "floor-press",
+      "name": "Floor press",
+      "equipment": "kettlebell",
+      "perSide": true,
+      "muscles": [
+        "Chest",
+        "Triceps",
+        "Front delts"
+      ],
+      "cue": "Elbow about 45° from the body, wrist straight, gentle touch.",
+      "media": {
+        "video": [
+          "floor-press-right.mp4",
+          "floor-press-left.mp4"
+        ]
+      }
+    },
+    {
+      "id": "overhead-press",
+      "name": "Overhead press",
+      "equipment": "kettlebell",
+      "perSide": true,
+      "muscles": [
+        "Shoulders",
+        "Triceps",
+        "Core"
+      ],
+      "cue": "Squeeze the glutes, ribs down, bicep by the ear.",
+      "media": {
+        "video": [
+          "overhead-press-right.mp4",
+          "overhead-press-left.mp4"
+        ]
+      }
+    },
+    {
+      "id": "curl-to-press",
+      "name": "Curl to overhead press",
+      "equipment": "kettlebell",
+      "perSide": true,
+      "muscles": [
+        "Biceps",
+        "Shoulders",
+        "Core"
+      ],
+      "cue": "Elbow pinned to the ribs, brief pause at the shoulder, then press.",
+      "media": {
+        "video": [
+          "curl-to-press-right.mp4",
+          "curl-to-press-left.mp4"
+        ]
+      }
+    },
+    {
+      "id": "two-hand-swing",
+      "name": "Two-hand swing",
+      "equipment": "kettlebell",
+      "muscles": [
+        "Glutes",
+        "Hamstrings",
+        "Cardio"
+      ],
+      "cue": "Snap the hips, arms loose like ropes, stand tall at the top.",
+      "media": {
+        "video": [
+          "two-hand-swing.mp4"
+        ]
+      }
+    },
+    {
+      "id": "cat-cow",
+      "name": "Cat-cow",
+      "muscles": [
+        "Spine"
+      ],
+      "cue": "Move slowly through the whole spine.",
+      "media": {}
+    },
+    {
+      "id": "hip-hinge",
+      "name": "Unloaded hip hinge",
+      "muscles": [
+        "Hamstrings",
+        "Glutes"
+      ],
+      "cue": "Hands on hips, push them back, flat back.",
+      "media": {}
+    },
+    {
+      "id": "bodyweight-squat",
+      "name": "Bodyweight squat",
+      "muscles": [
+        "Quads",
+        "Glutes"
+      ],
+      "cue": "Pause 1 s at the bottom.",
+      "media": {}
+    },
+    {
+      "id": "arm-circles",
+      "name": "Arm circles and thoracic rotations",
+      "perSide": true,
+      "muscles": [
+        "Shoulders",
+        "Upper back"
+      ],
+      "cue": "Big slow circles, then rotate through the upper back.",
+      "media": {}
+    },
+    {
+      "id": "glute-bridge",
+      "name": "Glute bridge",
+      "muscles": [
+        "Glutes"
+      ],
+      "cue": "Squeeze at the top, ribs down.",
+      "media": {}
+    },
+    {
+      "id": "worlds-greatest-stretch",
+      "name": "World’s greatest stretch",
+      "perSide": true,
+      "muscles": [
+        "Hips",
+        "Upper back"
+      ],
+      "cue": "Long lunge, elbow to instep, rotate open.",
+      "media": {}
+    },
+    {
+      "id": "hamstring-stretch",
+      "name": "Hamstring stretch",
+      "perSide": true,
+      "muscles": [
+        "Hamstrings"
+      ],
+      "cue": "Hinge from the hips, back long.",
+      "media": {}
+    },
+    {
+      "id": "chest-opener",
+      "name": "Chest opener",
+      "perSide": true,
+      "muscles": [
+        "Chest",
+        "Shoulders"
+      ],
+      "cue": "Arm on a wall, turn the chest away gently.",
+      "media": {}
+    },
+    {
+      "id": "childs-pose",
+      "name": "Child’s pose breathing",
+      "muscles": [
+        "Back",
+        "Hips"
+      ],
+      "cue": "Slow breaths into the lower back.",
+      "media": {}
+    }
+  ]
+}
