@@ -1,0 +1,18 @@
+# Build output (also where train.sh works: target/command-model)
+/target
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
+
+# Python tooling
+.venv/
+__pycache__/
+*.pyc
+
+# Models are downloaded or built, never committed
+*.onnx
+/models/
+
+.DS_Store
