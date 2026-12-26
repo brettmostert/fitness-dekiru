@@ -55,10 +55,21 @@ throwaway database: an open session in a reused database carries over into the n
 DEKIRU_DB=$(mktemp -d)/snap.db target/debug/deku --snap out.png --scene player-rest --size 390x844 --scale 1
 ```
 
-The scenes are listed in `app/src/main.rs` (`today`, `plan`, `workouts`, `edit-workout`,
-`settings-voice`, `player`, `player-work`, `player-rest`, `player-bell`, `player-circuit`,
-`player-feedback`, `player-done`, …). Check player changes at a phone size (390×844) as well as a
-desktop size: the player is a single column, as it will be on Android.
+`DEKIRU_TODAY=2026-12-28` sets the date the app takes as today, for the plan's dates (Today, missed
+sessions, the plan grid). `DEKIRU_THEME=light` (or `dark`) overrides the theme, which otherwise
+follows Settings (Match system by default). The scenes are listed in `app/src/main.rs` (`today`, `plan`, `workouts`, `workouts-filter-sheet`, `edit-workout`, `edit-stage-sheet`,
+`settings-voice`, `today-skipped`, `today-missed`, `today-reschedule`, `workout-planned-next`, `plan-reset-confirm`, `plan-repeat-week`, `plan-remove-week-confirm`, `player`, `player-classic`, `player-clock`, `player-view-menu`, `player-rest-video`, `player-rest-clock`, `player-work`, `player-rest`, `player-bell`, `player-circuit`,
+`player-feedback`, `player-done`, …). Check changes at a phone size (390×844) as well as a desktop
+size. The layout follows the window's width (`app/src/ui.rs`):
+
+| Window width | Layout |
+|---|---|
+| under 700 | Phone: a bottom bar (Today, Plans, Workouts, Library, History; Settings from Today's gear), list rows instead of tables, a floating New button, filters on one sideways-scrolling line with a Filters sheet, full-screen editors where each step opens as its own page, dropdowns and pickers as bottom sheets, 48 px touch targets, no keyboard hints. |
+| 700 to 900 | The sidebar shows only its icons, as a rail. |
+| 900 and over | The full sidebar, with Settings at its foot. |
+
+A snapshot takes the window width from `--size`. The window can be made as narrow as a phone
+(360 px), to try the phone layout in the running app.
 
 ## Where things live
 
@@ -66,7 +77,7 @@ desktop size: the player is a single column, as it will be on Android.
 |---|---|
 | Database | `~/Library/Application Support/app.dekiru/dekiru.db` |
 | Voice models | `…/app.dekiru/models/` (downloaded by the app, or copied in) |
-| Voice log, recent clips | `…/app.dekiru/voice.log`, `…/app.dekiru/voice-clips/` |
+| Voice log, recent clips (only with Keep recordings on) | `…/app.dekiru/voice.log`, `…/app.dekiru/voice-clips/` |
 | Built-in content | `assets/` (inside the bundle: `Dekiru.app/Contents/Resources/assets`) |
 
 The app used to be called Kettlebell (`com.kettlebell.coach`, `kettlebell.db`). When Dekiru first
@@ -82,7 +93,7 @@ starts, it moves that folder to the new name, if there's nothing there yet
 | `DEKIRU_MODELS` | The voice models folder (default: `models/` beside the database). Tests that need models read it. |
 | `DEKIRU_ASSETS` | Use another `assets/` folder. |
 | `DEKIRU_DOWNLOAD_TO` | Where the ignored download test installs models. |
-| `DEKIRU_SIDEBAR=collapsed`, `DEKIRU_CONTENT_W` | Snapshot layout helpers. |
+| `DEKIRU_SIDEBAR=collapsed`, `DEKIRU_CONTENT_W` | Snapshot layout helpers (the window width comes from `--size`). |
 
 ## The command model
 

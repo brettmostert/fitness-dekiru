@@ -25,4 +25,6 @@ ort-sys = { version = "=2.0.0-rc.15", default-features = false }
 tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 bzip2 = "0.4"
+# The local time zone's offset (localtime_r), for "today"; already in the tree through other crates.
+libc = "0.2"
 tar = "0.4"

@@ -1,5 +1,9 @@
-//! The session player, one column as on a phone: the set (picture, target, clock, buttons), or
-//! the rest (the clock, logging the set just done, and what comes next).
+//! The session player, one column as on a phone: the set (picture, target, clock), or the rest
+//! (the clock, logging the set just done, and what comes next). The buttons that move the session
+//! on sit in a bar pinned to the bottom, in thumb reach, while the page above them scrolls.
+//!
+//! A set has three views (`Look`), picked from the icon in the header and kept for next time:
+//! the video large, the picture with the details under it, or the clock alone.
 
 use crate::State;
 use crate::active::{Active, Media};
@@ -30,22 +34,96 @@ fn act(kind: EventKind) -> impl Fn(&mut State) + 'static {
 /// The player is one column, as on a phone; a wide window centres it.
 const COLUMN: f32 = 520.0;
 
+/// How the player lays out a set.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Look {
+    /// The demo across the column, about half the screen; the name and clock in a band under it.
+    #[default]
+    Video,
+    /// A smaller picture, then the name and target, then the clock.
+    Classic,
+    /// No picture: the clock first, and large.
+    Clock,
+}
+
+impl Look {
+    pub const ALL: [Look; 3] = [Look::Video, Look::Classic, Look::Clock];
+
+    fn key(self) -> &'static str {
+        match self {
+            Look::Video => "video",
+            Look::Classic => "classic",
+            Look::Clock => "clock",
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Look::Video => "Video",
+            Look::Classic => "Classic",
+            Look::Clock => "No video",
+        }
+    }
+
+    fn about(self) -> &'static str {
+        match self {
+            Look::Video => "The demo large, the clock under it",
+            Look::Classic => "Picture, details and the clock card",
+            Look::Clock => "The clock first and large",
+        }
+    }
+
+    fn icon(self) -> &'static rune::Icon {
+        match self {
+            Look::Video => &crate::icons::LOOK_VIDEO,
+            Look::Classic => &crate::icons::LOOK_CLASSIC,
+            Look::Clock => &crate::icons::LOOK_CLOCK,
+        }
+    }
+
+    pub fn next(self) -> Look {
+        match self {
+            Look::Video => Look::Classic,
+            Look::Classic => Look::Clock,
+            Look::Clock => Look::Video,
+        }
+    }
+
+    pub fn load(store: &dekiru_store::Store) -> Look {
+        let key = store.pref("player.view");
+        Look::ALL.into_iter().find(|l| Some(l.key()) == key.as_deref()).unwrap_or_default()
+    }
+}
+
+/// Switches the view and keeps it for the next workout.
+pub fn set_look(s: &mut State, look: Look) {
+    s.look = look;
+    s.look_menu = false;
+    s.data.store.set_pref("player.view", look.key()).ok();
+}
+
 pub fn view(s: &State, a: &Active, _cx: &mut Cx<State>) -> El {
     let t = ui::theme();
     let now = now_ms();
     let st = &a.state;
     let total = a.session.steps.len();
 
-    let top = row()
+    // Once the work is over the view and End have nothing to do; the mic stays for rating effort.
+    let over = matches!(st.phase, Phase::Feedback | Phase::Done);
+    let mut top = row()
         .key("player-header")
         .h(52.0)
         .px(16.0)
-        .gap(10.0)
+        .gap(6.0)
         .center_y()
         .child(text(a.session.name.clone()).font(ui::H2).color(t.text).truncate().shrink())
-        .child(spacer())
-        .child(mic(s))
-        .child(button("end", "End", Kind::Quiet).on_press(|s: &mut State| s.confirm_end = !s.confirm_end));
+        .child(spacer());
+    if st.phase != Phase::Done {
+        top = top.child(mic(s));
+    }
+    if !over {
+        top = top.child(look_button(s)).child(button("end", "End", Kind::Quiet).h(40.0).on_press(|s: &mut State| s.confirm_end = !s.confirm_end));
+    }
     let status = col()
         .key("player-progress")
         .gap(6.0)
@@ -65,8 +143,8 @@ pub fn view(s: &State, a: &Active, _cx: &mut Cx<State>) -> El {
                 .flex_wrap()
                 .child(label("End now? Logged sets are kept."))
                 .child(spacer())
-                .child(button("end-yes", "End session", Kind::Primary).on_press(|s: &mut State| s.end_session()))
-                .child(button("end-no", "Keep going", Kind::Plain).on_press(|s: &mut State| s.confirm_end = false)),
+                .child(button("end-yes", "End session", Kind::Primary).h(ui::TOUCH).on_press(|s: &mut State| s.end_session()))
+                .child(button("end-no", "Keep going", Kind::Plain).h(ui::TOUCH).on_press(|s: &mut State| s.confirm_end = false)),
         );
     }
 
@@ -78,14 +156,145 @@ pub fn view(s: &State, a: &Active, _cx: &mut Cx<State>) -> El {
         _ => set_view(s, a, now),
     };
     let page = col().key("page").w_full().max_w(COLUMN).gap(16.0).padding(16.0).child(body);
-    let scroller = col().key("player-scroll").w_full().grow(1.0).min_h(0.0).items_center().scroll(rune::ScrollSpec::default()).child(page);
-    col().key("player").w_full().h_full().child(header).child(scroller)
+    let mut scroller = col().key("player-scroll").w_full().grow(1.0).min_h(0.0).items_center().scroll(rune::ScrollSpec::default());
+    // In the Video view the demo runs to the column's edges, above the padded page.
+    if look(s, a) == Look::Video
+        && matches!(st.phase, Phase::Ready | Phase::Work)
+        && let Some(band) = video_band(s, a)
+    {
+        scroller = scroller.child(band);
+    }
+    let mut player = col().key("player").w_full().h_full().child(header).child(scroller.child(page));
+    if let Some(bar) = action_bar(a) {
+        player = player.child(col().key("action-bar").w_full().items_center().fill(t.card).border(1.0, t.card_border).child(bar.w_full().max_w(COLUMN)));
+    }
+    if s.look_menu {
+        player = player
+            .child(el().key("look-scrim").absolute(0.0, 0.0).w_full().h_full().fill(Color::BLACK.alpha(0.45)).on_press(|s: &mut State| s.look_menu = false));
+        player = player.child(look_menu(s));
+    }
+    player
+}
+
+/// The view a set is shown in: the one picked, or Classic's layout for an exercise with no
+/// picture to make large.
+fn look(s: &State, a: &Active) -> Look {
+    match s.look {
+        Look::Video if matches!(a.media(&s.data), Media::Text) => Look::Classic,
+        l => l,
+    }
+}
+
+/// The header's view icon: shows the view that is on, and opens the menu of views.
+fn look_button(s: &State) -> El {
+    let t = ui::theme();
+    let open = s.look_menu;
+    row()
+        .key("look")
+        .role("button")
+        .label(format!("View: {}. Change view", s.look.name()))
+        .help(format!("View: {} (V for the next one)", s.look.name()))
+        .focusable(true)
+        .size(40.0, 40.0)
+        .center()
+        .radius(radius::MD)
+        .fill(if open { ui::accent().alpha(0.22) } else { Color::TRANSPARENT })
+        .hover(t.hover)
+        .press(t.press)
+        .child(rune::icon(s.look.icon(), 20.0).color(if open { ui::accent() } else { t.text_secondary }))
+        .on_press(|s: &mut State| s.look_menu = !s.look_menu)
+}
+
+/// The menu of views, under the header's icon at the right; choosing one keeps it.
+fn look_menu(s: &State) -> El {
+    let t = ui::theme();
+    const W: f32 = 300.0;
+    let x = (s.window_w - 8.0 - W).max(8.0);
+    let mut menu = col()
+        .key("look-menu")
+        .role("menu")
+        .label("Player view")
+        .absolute(x, 52.0)
+        .w(W)
+        .gap(2.0)
+        .padding(8.0)
+        .radius(16.0)
+        .fill(t.card)
+        .border(1.0, t.card_border)
+        .shadow(8.0, 24.0, Color::BLACK.alpha(0.5))
+        .child(label("PLAYER VIEW").px(10.0).pt(4.0).pb(4.0));
+    for l in Look::ALL {
+        let on = s.look == l;
+        menu = menu.child(
+            row()
+                .key(format!("look-{}", l.key()))
+                .role("menuitemradio")
+                .label(l.name())
+                .checked(on)
+                .focusable(true)
+                .w_full()
+                .min_h(56.0)
+                .px(10.0)
+                .gap(12.0)
+                .center_y()
+                .radius(12.0)
+                .fill(if on { ui::accent().alpha(0.14) } else { Color::TRANSPARENT })
+                .hover(t.hover)
+                .press(t.press)
+                .child(rune::icon(l.icon(), 20.0).color(if on { ui::accent() } else { t.text }))
+                .child(
+                    col()
+                        .gap(2.0)
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .child(text(l.name()).font(type_::TITLE).color(t.text))
+                        .child(text(l.about()).font(type_::LABEL).color(t.text_secondary).wrap()),
+                )
+                .child(if on { text("✓").font(ui::H2).color(ui::accent()) } else { el() })
+                .on_press(move |s: &mut State| set_look(s, l)),
+        );
+    }
+    menu.child(muted("Kept for your next workouts.").px(10.0).pt(4.0).pb(4.0))
+}
+
+/// The Video view's demo: across the column, about half the screen tall. Nothing is laid over
+/// it, so no caption or move in the demo is hidden.
+fn video_band(s: &State, a: &Active) -> Option<El> {
+    let h = (s.window_h * 0.48).clamp(200.0, 480.0);
+    // Square on a phone, where it meets the screen's edges; rounded in a wide window's column.
+    let r = if s.window_w > COLUMN { radius::LG } else { 0.0 };
+    let m = media(s, a, r)?;
+    let band = col().key("video-band").w_full().h(h).child(m.w_full().h_full());
+    Some(if r > 0.0 { col().w_full().max_w(COLUMN).px(16.0).pt(16.0).child(band) } else { band.max_w(COLUMN) })
+}
+
+/// The bar at the bottom: the big button for the phase (with the side switch, or more rest), then
+/// pause, skip and undo. None once the sets are done: those screens have their own buttons.
+fn action_bar(a: &Active) -> Option<El> {
+    let st = &a.state;
+    let main = match st.phase {
+        Phase::Ready | Phase::Work => set_controls(a),
+        Phase::Rest => {
+            let step = a.session.steps.get(st.i)?;
+            let mut go = row().gap(8.0).child(
+                big_button("next-set", if step.auto { "Start now" } else { "Start next set" }, Kind::Primary)
+                    .grow(1.0)
+                    .on_press(act(EventKind::StartSet { side: None })),
+            );
+            if !st.rest_manual(&a.session) {
+                go = go.child(big_button("add-rest", "+30 s", Kind::Plain).w(96.0).min_w(96.0).on_press(act(EventKind::AddRest { seconds: Some(30) })));
+            }
+            go
+        }
+        _ => return None,
+    };
+    Some(col().gap(6.0).px(16.0).pt(10.0).pb(12.0).child(main).child(small_controls(a)))
 }
 
 /// "Heard “done twelve” · set done, 12 reps", for a few seconds after a phrase.
 fn heard_line(s: &State) -> El {
     if let Some(crate::voice::Status::Failed(e)) = s.coach.as_ref().map(|c| c.status()) {
-        return text(e).font(type_::LABEL).color(Color::srgb(0xE5484D)).truncate();
+        return text(e).font(type_::LABEL).color(ui::danger()).truncate();
     }
     match &s.heard {
         Some((text_heard, outcome, _)) => row()
@@ -111,7 +320,7 @@ fn mic(s: &State) -> El {
     if !crate::talk::available(s) {
         let mb: u32 = crate::talk::missing(s).iter().map(|p| p.mb).sum();
         return button("mic", "Set up voice", Kind::Plain)
-            .h(28.0)
+            .h(40.0)
             .help(format!("Download the voice models ({mb} MB, once) so the coach can talk and listen"))
             .on_press(crate::talk::download);
     }
@@ -121,7 +330,7 @@ fn mic(s: &State) -> El {
             let g = c.shared.lock().unwrap();
             match &g.status {
                 crate::voice::Status::Loading => ("Voice starting…", t.text_secondary),
-                crate::voice::Status::Failed(_) => ("Voice failed", Color::srgb(0xE5484D)),
+                crate::voice::Status::Failed(_) => ("Voice failed", ui::danger()),
                 crate::voice::Status::Ready if g.speaking => ("Speaking", ui::accent()),
                 crate::voice::Status::Ready if g.hearing => ("Hearing you", ui::good()),
                 crate::voice::Status::Ready if s.voice.listen => ("Listening", ui::good()),
@@ -140,8 +349,8 @@ fn mic(s: &State) -> El {
         .label(word)
         .help(tip)
         .focusable(true)
-        .h(28.0)
-        .px(10.0)
+        .h(40.0)
+        .px(12.0)
         .gap(6.0)
         .center_y()
         .radius(radius::MD)
@@ -179,21 +388,94 @@ fn bar(f: f32, color: Color) -> El {
     el().w_full().h(6.0).radius(3.0).fill(t.control_track).child(el().w_frac(f.clamp(0.0, 1.0)).h(6.0).radius(3.0).fill(color))
 }
 
-/// The exercise on now (or up now): the picture, what it is and what to aim for.
+/// The exercise on now (or up now), as the view has it: what it is, what to aim for and the
+/// clock, with the picture large (in a band above, see `video_band`), small, or not at all.
 fn set_view(s: &State, a: &Active, now: i64) -> El {
     let t = ui::theme();
     let Some(ex) = a.current_exercise() else { return el() };
     let st = &a.state;
     let step = &a.session.steps[st.i];
+    let p = phase_info(a, now);
+    let target = target_line(a, ex, step);
     let mut c = col().key("set").gap(14.0);
-    if let Some(m) = media(s, a) {
-        c = c.child(m.w_full().max_h(320.0).aspect_fit(4.0 / 3.0).self_center());
+    match look(s, a) {
+        Look::Video => {
+            // The name and target beside the clock, then the clock's bar.
+            let mut clock = col().items_end().gap(2.0).child(text(p.word.to_uppercase()).font(type_::SECTION).color(p.color));
+            if let Some(time) = &p.clock {
+                clock = clock.child(text(time.clone()).font(ui::TIMER_S).color(t.text));
+            }
+            let mut tags = row().gap(6.0).center_y().flex_wrap();
+            for chip_ in chips(a, ex, step) {
+                tags = tags.child(chip_);
+            }
+            let what = col()
+                .gap(6.0)
+                .grow(1.0)
+                .min_w(0.0)
+                .child(text(ex.name.clone()).font(ui::BIG).color(t.text).wrap())
+                .child(tags.child(text(target).font(type_::TITLE).color(t.text_secondary).wrap()));
+            c = c.child(row().key("set-band").gap(12.0).items_end().child(what).child(clock));
+            if let Some(f) = p.frac {
+                c = c.child(bar(f, p.color));
+            }
+            if let Some(h) = p.hint {
+                c = c.child(muted(h));
+            }
+        }
+        Look::Classic => {
+            if let Some(m) = media(s, a, radius::LG) {
+                c = c.child(m.w_full().max_h(240.0).aspect_fit(4.0 / 3.0).self_center());
+            }
+            let mut tags = row().gap(8.0).center_y().flex_wrap();
+            for chip_ in chips(a, ex, step) {
+                tags = tags.child(chip_);
+            }
+            c = c
+                .child(text(ex.name.clone()).font(ui::HERO).color(t.text).wrap())
+                .child(tags.child(text(target).font(type_::TITLE).color(t.text).wrap()))
+                .child(phase_strip(&p));
+        }
+        Look::Clock => {
+            let mut tags = row().gap(6.0).flex_wrap().center();
+            for chip_ in chips(a, ex, step) {
+                tags = tags.child(chip_);
+            }
+            let mut card = col()
+                .key("phase")
+                .w_full()
+                .min_h((s.window_h * 0.36).clamp(220.0, 420.0))
+                .gap(10.0)
+                .padding(20.0)
+                .center()
+                .radius(20.0)
+                .fill(p.color.alpha(0.12))
+                .child(text(p.word.to_uppercase()).font(type_::SECTION).color(p.color));
+            if let Some(time) = &p.clock {
+                card = card.child(text(time.clone()).font(ui::TIMER_XL).color(t.text));
+            }
+            if let Some(f) = p.frac {
+                card = card.child(bar(f, p.color));
+            }
+            if let Some(h) = p.hint {
+                card = card.child(muted(h));
+            }
+            c = c
+                .child(
+                    col()
+                        .gap(8.0)
+                        .items_center()
+                        .child(text(ex.name.clone()).font(ui::HERO).color(t.text).align(rune::Align::Center).wrap())
+                        .child(tags)
+                        .child(text(target).font(ui::H2).color(t.text_secondary).align(rune::Align::Center).wrap()),
+                )
+                .child(card);
+        }
     }
-    c = c.child(title(a, ex, step)).child(text(target_line(a, ex, step)).font(ui::H2).color(t.text)).child(phase_card(a, now)).child(set_controls(a));
     if st.phase == Phase::Work && step.rest > 0 && !step.rest_manual && st.i + 1 < a.session.steps.len() {
         c = c.child(auto_box(a));
     }
-    c.child(last_time(a, &ex.id)).child(muted(ex.cue.clone())).child(keys_hint())
+    c.child(muted(ex.cue.clone())).child(last_time(a, &ex.id)).child(keys_hint())
 }
 
 /// The rest: how long is left, front and centre, and what comes next.
@@ -201,24 +483,15 @@ fn rest_view(s: &State, a: &Active, now: i64) -> El {
     let st = &a.state;
     let Some(step) = a.session.steps.get(st.i) else { return el() };
     let ex = &a.session.exercises[step.ex];
-    let mut c = col().key("rest").gap(14.0).child(phase_card(a, now));
-    // Starting early, or more rest: right under the clock.
-    let mut go = row().gap(8.0).child(
-        big_button("next-set", if step.auto { "Start now" } else { "Start next set" }, Kind::Primary)
-            .grow(1.0)
-            .on_press(act(EventKind::StartSet { side: None })),
-    );
-    if !st.rest_manual(&a.session) {
-        go = go.child(big_button("add-rest", "+30 s", Kind::Plain).w(96.0).on_press(act(EventKind::AddRest { seconds: Some(30) })));
-    }
-    c = c.child(go).child(auto_box(a));
+    // Starting early and more rest are in the bar at the bottom.
+    let mut c = col().key("rest").gap(14.0).child(phase_card(a, now)).child(auto_box(a));
     if let Some(r) = rep_picker(a) {
         c = c.child(r);
     }
     if let Some(b) = bell_picker(a) {
         c = c.child(b);
     }
-    c.child(up_next(s, a, ex, step)).child(small_controls(a)).child(keys_hint())
+    c.child(up_next(s, a, ex, step, look(s, a))).child(keys_hint())
 }
 
 /// "Auto-start the next set": a set starts by itself when its rest ends. Saved for later workouts.
@@ -240,7 +513,7 @@ fn auto_box(a: &Active) -> El {
         .focusable(true)
         .help("Start each set by itself when its rest ends. A rest held until you're ready still waits.")
         .gap(10.0)
-        .py(6.0)
+        .min_h(ui::TOUCH)
         .center_y()
         .radius(radius::MD)
         .hover(t.hover)
@@ -255,7 +528,9 @@ fn auto_box(a: &Active) -> El {
 }
 
 /// "UP NEXT · Goblet squat · Set 1 of 3 · 8–10 reps · 16 kg", with its picture and cue.
-fn up_next(s: &State, a: &Active, ex: &dekiru_core::session::SessionExercise, step: &dekiru_core::session::Step) -> El {
+/// What comes after the rest: a large preview in the Video view, a thumbnail in Classic, and no
+/// picture in No video.
+fn up_next(s: &State, a: &Active, ex: &dekiru_core::session::SessionExercise, step: &dekiru_core::session::Step, look: Look) -> El {
     let t = ui::theme();
     let mut info = col()
         .gap(6.0)
@@ -277,16 +552,19 @@ fn up_next(s: &State, a: &Active, ex: &dekiru_core::session::SessionExercise, st
     if any {
         info = info.child(chips);
     }
+    let mut card = ui::card().key("up-next").gap(12.0);
     let mut top = row().gap(14.0).center_y();
-    if let Some(m) = media(s, a) {
-        top = top.child(m.w(112.0).h(112.0));
+    match (look, media(s, a, radius::MD)) {
+        (Look::Video, Some(m)) => card = card.child(m.w_full().h(200.0)),
+        (Look::Classic, Some(m)) => top = top.child(m.w(112.0).h(112.0)),
+        _ => {}
     }
-    ui::card().key("up-next").gap(12.0).child(top.child(info)).child(last_time(a, &ex.id)).child(muted(ex.cue.clone()))
+    card.child(top.child(info)).child(last_time(a, &ex.id)).child(muted(ex.cue.clone()))
 }
 
-/// The exercise's video or picture, if it has one.
-fn media(s: &State, a: &Active) -> Option<El> {
-    let area = el().key("media").radius(radius::LG).fill(Color::BLACK).clip_rounded(radius::LG);
+/// The exercise's video or picture, if it has one, its corners rounded by `r`.
+fn media(s: &State, a: &Active, r: f32) -> Option<El> {
+    let area = el().key("media").radius(r).fill(Color::BLACK).clip_rounded(r);
     match a.media(&s.data) {
         Media::Video(p) => Some(area.child(el().key("video").w_full().h_full().video(p, SurfaceFit::Fit))),
         Media::Image(img) => Some(area.child(el().key("image").w_full().h_full().pixels_fit(img.pixels(), SurfaceFit::Fit))),
@@ -294,26 +572,25 @@ fn media(s: &State, a: &Active) -> Option<El> {
     }
 }
 
-/// The name, with the set count, the bell to use, the side and the kind of step.
-fn title(a: &Active, ex: &dekiru_core::session::SessionExercise, step: &dekiru_core::session::Step) -> El {
-    let t = ui::theme();
+/// The set count, the bell to use, the side and the kind of step, as tags.
+fn chips(a: &Active, ex: &dekiru_core::session::SessionExercise, step: &dekiru_core::session::Step) -> Vec<El> {
     let st = &a.state;
-    let mut chips = row().gap(6.0).flex_wrap();
+    let mut chips = Vec::new();
     if step.of > 1 {
-        chips = chips.child(chip(format!("{} {} of {}", if step.circuit { "Round" } else { "Set" }, step.set, step.of), ui::accent()));
+        chips.push(chip(format!("{} {} of {}", if step.circuit { "Round" } else { "Set" }, step.set, step.of), ui::accent()));
     }
     if let Some(k) = a.kg_for(step.ex)
         && ex.range.is_some_and(|[lo, hi]| lo != hi)
     {
-        chips = chips.child(chip(format!("Use {k} kg"), ui::good()).help("The bell you picked last, in the workout's range"));
+        chips.push(chip(format!("Use {k} kg"), ui::good()).help("The bell you picked last, in the workout's range"));
     }
     if ex.two_sides() {
-        chips = chips.child(chip(format!("{} side", side_word(st.side)), ui::warn()));
+        chips.push(chip(format!("{} side", side_word(st.side)), ui::warn()));
     }
     if step.kind != dekiru_core::model::StepKind::Exercise {
-        chips = chips.child(chip(step.kind.label(), crate::screens::kind_color(step.kind)));
+        chips.push(chip(step.kind.label(), crate::screens::kind_color(step.kind)));
     }
-    col().gap(8.0).child(text(ex.name.clone()).font(ui::HERO).color(t.text).wrap()).child(chips)
+    chips
 }
 
 /// "8–10 reps · each side · 16 kg · alternate arms".
@@ -359,8 +636,17 @@ fn side_word(s: Side) -> &'static str {
     }
 }
 
-/// The phase and its clock, tinted by phase: work green, rest blue, an overdue rest amber.
-fn phase_card(a: &Active, now: i64) -> El {
+/// The phase as each view shows it: its word and colour (work green, rest blue, an overdue rest
+/// amber), the clock (none while ready), how far along, and a line on what happens next.
+struct PhaseInfo {
+    word: &'static str,
+    color: Color,
+    clock: Option<String>,
+    frac: Option<f32>,
+    hint: Option<&'static str>,
+}
+
+fn phase_info(a: &Active, now: i64) -> PhaseInfo {
     let t = ui::theme();
     let st = &a.state;
     let paused = st.paused();
@@ -376,11 +662,40 @@ fn phase_card(a: &Active, now: i64) -> El {
         Phase::Rest => ("Rest", ui::accent()),
         _ => ("", t.text_secondary),
     };
-    let secs = a.shown_seconds(now);
-    let clock = match st.phase {
+    let mut p = PhaseInfo { word, color, clock: None, frac: None, hint: None };
+    if st.phase == Phase::Ready {
+        p.hint = Some("Start when you're set.");
+        return p;
+    }
+    p.clock = Some(match st.phase {
         Phase::Rest if !manual && left < 0.0 => format!("+{}", mmss(-left)),
-        _ => mmss(secs),
-    };
+        _ => mmss(a.shown_seconds(now)),
+    });
+    if st.phase == Phase::Rest && !manual {
+        let total = st.i.checked_sub(1).and_then(|p| a.session.steps.get(p)).map_or(0, |p| p.rest) + st.extra;
+        if total > 0 {
+            p.frac = Some(1.0 - (left.max(0.0) / f64::from(total)) as f32);
+        }
+        p.hint = Some(if auto_next {
+            "Starts by itself when the rest ends."
+        } else if left < 0.0 {
+            "Start when you're ready."
+        } else {
+            "Starts when you say go."
+        });
+    } else if let Some(w) = a.session.steps.get(st.i).and_then(|x| x.work)
+        && st.phase == Phase::Work
+    {
+        let left = st.work_left(&a.session, now).unwrap_or(0.0).max(0.0);
+        p.frac = Some(1.0 - (left / f64::from(w)) as f32);
+    }
+    p
+}
+
+/// The clock card, large: the rest in every view.
+fn phase_card(a: &Active, now: i64) -> El {
+    let t = ui::theme();
+    let p = phase_info(a, now);
     let mut c = col()
         .key("phase")
         .w_full()
@@ -388,29 +703,33 @@ fn phase_card(a: &Active, now: i64) -> El {
         .padding(20.0)
         .items_center()
         .radius(radius::LG)
-        .fill(color.alpha(0.12))
-        .child(text(word.to_uppercase()).font(type_::SECTION).color(color));
-    if st.phase == Phase::Ready {
-        return c.child(muted("Start when you're set."));
+        .fill(p.color.alpha(0.12))
+        .child(text(p.word.to_uppercase()).font(type_::SECTION).color(p.color));
+    if let Some(clock) = p.clock {
+        c = c.child(text(clock).font(ui::TIMER).color(t.text));
     }
-    c = c.child(text(clock).font(ui::TIMER).color(t.text));
-    if st.phase == Phase::Rest && !manual {
-        let total = st.i.checked_sub(1).and_then(|p| a.session.steps.get(p)).map_or(0, |p| p.rest) + st.extra;
-        if total > 0 {
-            c = c.child(bar(1.0 - (left.max(0.0) / f64::from(total)) as f32, color));
-        }
-        c = c.child(muted(if auto_next {
-            "Starts by itself when the rest ends."
-        } else if left < 0.0 {
-            "Start when you're ready."
-        } else {
-            "Starts when you say go."
-        }));
-    } else if let Some(w) = a.session.steps.get(st.i).and_then(|x| x.work)
-        && st.phase == Phase::Work
-    {
-        let left = st.work_left(&a.session, now).unwrap_or(0.0).max(0.0);
-        c = c.child(bar(1.0 - (left / f64::from(w)) as f32, color));
+    if let Some(f) = p.frac {
+        c = c.child(bar(f, p.color));
+    }
+    if let Some(h) = p.hint {
+        c = c.child(muted(h));
+    }
+    c
+}
+
+/// The clock card, short: the phase on the left, the clock on the right (Classic's set).
+fn phase_strip(p: &PhaseInfo) -> El {
+    let t = ui::theme();
+    let mut top = row().gap(12.0).center_y().child(text(p.word.to_uppercase()).font(type_::SECTION).color(p.color).grow(1.0).min_w(0.0));
+    if let Some(clock) = &p.clock {
+        top = top.child(text(clock.clone()).font(ui::TIMER_S).color(t.text));
+    }
+    let mut c = col().key("phase").w_full().gap(8.0).px(16.0).py(12.0).radius(radius::LG).fill(p.color.alpha(0.12)).child(top);
+    if let Some(f) = p.frac {
+        c = c.child(bar(f, p.color));
+    }
+    if let Some(h) = p.hint {
+        c = c.child(muted(h));
     }
     c
 }
@@ -439,29 +758,38 @@ fn set_controls(a: &Active) -> El {
         }
         _ => {}
     }
-    c.child(small_controls(a))
+    c
 }
 
 /// Pause or resume, skip, undo.
 fn small_controls(a: &Active) -> El {
     let st = &a.state;
-    let mut small = row().key("small-controls").gap(8.0).flex_wrap();
+    // Side by side, sharing the bar's width; Resume stands out while paused.
+    let even = |b: El| b.h(ui::TOUCH).grow(1.0).w(0.0).px(4.0);
+    let mut small = row().key("small-controls").gap(4.0);
     if matches!(st.phase, Phase::Work | Phase::Rest) {
         small = small.child(if st.paused() {
-            button("resume", "Resume", Kind::Plain).on_press(act(EventKind::Resume))
+            even(button("resume", "Resume", Kind::Plain)).on_press(act(EventKind::Resume))
         } else {
-            button("pause", "Pause", Kind::Plain).on_press(act(EventKind::Pause))
+            even(button("pause", "Pause", Kind::Quiet)).on_press(act(EventKind::Pause))
         });
     }
-    small = small.child(button("skip", if st.phase == Phase::Rest { "Skip next" } else { "Skip set" }, Kind::Quiet).on_press(act(EventKind::SkipSet)));
+    small = small.child(even(button("skip", if st.phase == Phase::Rest { "Skip next" } else { "Skip set" }, Kind::Quiet)).on_press(act(EventKind::SkipSet)));
     if !a.events.is_empty() {
-        small = small.child(button("undo", "Undo", Kind::Quiet).on_press(act(EventKind::Undo)));
+        small = small.child(even(button("undo", "Undo", Kind::Quiet)).on_press(act(EventKind::Undo)));
     }
     small
 }
 
+/// Keyboard shortcuts, for a window wide enough to have a keyboard; a phone has none.
 fn keys_hint() -> El {
-    text("Space start / done · type reps, such as 1 2 for 12 · P pause · S skip · R +30 s · Z undo").font(type_::LABEL).color(ui::theme().text_secondary).wrap()
+    if ui::phone() {
+        return el();
+    }
+    text("Space start / done · type reps, such as 1 2 for 12 · P pause · S skip · R +30 s · Z undo · V view")
+        .font(type_::LABEL)
+        .color(ui::theme().text_secondary)
+        .wrap()
 }
 
 /// The bell used for the set just finished, while it can still be changed (until the next set
@@ -478,11 +806,11 @@ fn bell_picker(a: &Active) -> Option<El> {
     }
     let ex = &a.session.exercises[log.ex];
     let [lo, hi] = ex.range?;
-    let mut grid = row().gap(6.0).flex_wrap();
+    let mut grid = row().gap(8.0).flex_wrap();
     for k in choices {
         let on = log.kg == Some(k);
         let kind = if on { Kind::Primary } else { Kind::Plain };
-        let mut b = button(format!("kg-{k}"), format!("{k}"), kind).w(44.0).px(0.0).on_press(act(EventKind::LogReps {
+        let mut b = button(format!("kg-{k}"), format!("{k}"), kind).size(ui::TOUCH, ui::TOUCH).px(0.0).on_press(act(EventKind::LogReps {
             reps: None,
             kg: Some(k),
             exercise: None,
@@ -521,11 +849,11 @@ fn rep_picker(a: &Active) -> Option<El> {
     }
     let [lo, hi] = ex.reps.unwrap_or([5, 12]);
     let (from, to) = (lo.saturating_sub(3).max(1), hi + 3);
-    let mut grid = row().gap(6.0).flex_wrap();
+    let mut grid = row().gap(8.0).flex_wrap();
     // The target range is outlined; the reps given, filled. It stays, to change the answer.
     for n in from..=to {
         let mut b = button(format!("reps-{n}"), n.to_string(), if log.reps == Some(n) { Kind::Primary } else { Kind::Plain })
-            .w(44.0)
+            .size(ui::TOUCH, ui::TOUCH)
             .px(0.0)
             .on_press(act(EventKind::LogReps { reps: Some(n), kg: None, exercise: None, set: None }));
         if (lo..=hi).contains(&n) && log.reps != Some(n) {
@@ -569,8 +897,8 @@ fn feedback(a: &Active) -> El {
     c.child(muted("How hard was that? 1 is easy, 10 is all-out.")).child(efforts).child(
         row()
             .gap(8.0)
-            .child(button("finish-skip", "Skip rating", Kind::Quiet).on_press(act(EventKind::Finish { effort: None, feel: None, notes: None })))
-            .child(button("undo-fb", "Undo", Kind::Quiet).on_press(act(EventKind::Undo))),
+            .child(button("finish-skip", "Skip rating", Kind::Quiet).h(ui::TOUCH).on_press(act(EventKind::Finish { effort: None, feel: None, notes: None })))
+            .child(button("undo-fb", "Undo", Kind::Quiet).h(ui::TOUCH).on_press(act(EventKind::Undo))),
     )
 }
 
@@ -608,6 +936,6 @@ fn done(a: &Active) -> El {
                 .gap(8.0)
                 .center_y()
                 .child(big_button("save", "Save and close", Kind::Primary).on_press(|s: &mut State| s.end_session()))
-                .child(button("undo-done", "Undo", Kind::Quiet).on_press(act(EventKind::Undo))),
+                .child(button("undo-done", "Undo", Kind::Quiet).h(ui::TOUCH).on_press(act(EventKind::Undo))),
         )
 }

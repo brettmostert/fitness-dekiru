@@ -333,11 +333,46 @@ pub struct Day {
 /// The days of the week, in order, as plans write them.
 pub const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+/// The weekday of a calendar day (days since 1970-01-01, a Thursday): 0 for Monday.
+pub fn weekday(day: i64) -> usize {
+    (day + 3).rem_euclid(7) as usize
+}
+
+/// How session numbers move when a plan is changed: each of `old`'s sessions, by number, with
+/// the number it has in `new`, or None if it is gone. `week_map` gives where each old week (from
+/// 0) went. Within a week, sessions pair up in order when the week still has as many (so moving a
+/// week from Mon/Wed/Fri to Tue/Thu/Sat keeps them), and by weekday otherwise.
+pub fn renumbering(old: &Plan, new: &Plan, week_map: impl Fn(usize) -> Option<usize>) -> Vec<(u32, Option<u32>)> {
+    let (olds, news) = (old.sessions(), new.sessions());
+    let in_week =
+        |all: &[PlanSession<'_>], w: usize| all.iter().filter(|s| s.week as usize == w + 1).map(|s| (s.ordinal, s.day.to_string())).collect::<Vec<_>>();
+    let mut out = Vec::new();
+    for w in 0..old.weeks.len() {
+        let before = in_week(&olds, w);
+        let after = week_map(w).map(|nw| in_week(&news, nw)).unwrap_or_default();
+        let same = before.len() == after.len();
+        for (i, (n, day)) in before.iter().enumerate() {
+            let to = if same { after.get(i).map(|x| x.0) } else { after.iter().find(|x| x.1 == *day).map(|x| x.0) };
+            out.push((*n, to));
+        }
+    }
+    out
+}
+
+/// The Monday of the week a calendar day falls in.
+pub fn monday_of(day: i64) -> i64 {
+    day - weekday(day) as i64
+}
+
 /// One week of a plan: what it is for, and a workout on each training day.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct PlanWeek {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub focus: String,
+    /// Added with "Repeat week", as a copy of the week before it. Only these can be removed
+    /// from the plan's page; the plan's own weeks change only in the editor.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub repeat: bool,
     pub days: Vec<Day>,
 }
 
@@ -392,6 +427,13 @@ pub struct PlanSession<'a> {
     pub workout: &'a Workout,
 }
 
+impl PlanSession<'_> {
+    /// Its calendar day, for a plan whose week 1 starts on the Monday `start`.
+    pub fn date(&self, start: i64) -> i64 {
+        start + 7 * (i64::from(self.week) - 1) + DAYS.iter().position(|d| *d == self.day).unwrap_or(0) as i64
+    }
+}
+
 impl Plan {
     pub fn workout(&self, id: &str) -> Option<&Workout> {
         self.workouts.iter().find(|w| w.id == id)
@@ -413,6 +455,79 @@ impl Plan {
 
     pub fn weeks(&self) -> u32 {
         self.weeks.len() as u32
+    }
+
+    /// How many sessions the weeks before week `n` (from 0) hold, and how many week `n` holds.
+    fn week_span(&self, n: usize) -> (u32, u32) {
+        let sessions = self.sessions();
+        let before = sessions.iter().filter(|s| (s.week as usize) <= n).count() as u32;
+        let within = sessions.iter().filter(|s| s.week as usize == n + 1).count() as u32;
+        (before, within)
+    }
+
+    /// Repeats week `n` (from 0): a copy of it goes in right after, and the weeks after move
+    /// down one. Returns the sessions through week `n` and how many were added, so recorded
+    /// session numbers after them can move to match; None if there is no such week.
+    pub fn repeat_week(&mut self, n: usize) -> Option<(u32, u32)> {
+        let mut copy = self.weeks.get(n)?.clone();
+        let (before, within) = self.week_span(n);
+        copy.repeat = true;
+        self.weeks.insert(n + 1, copy);
+        Some((before + within, within))
+    }
+
+    /// The week (from 0) and weekday a calendar day falls on, for a plan starting on the Monday
+    /// `start`; None before the plan or after its last week.
+    pub fn slot_on(&self, start: i64, day: i64) -> Option<(usize, &'static str)> {
+        let off = day - start;
+        let week = usize::try_from(off.div_euclid(7)).ok()?;
+        (off >= 0 && week < self.weeks.len()).then(|| (week, DAYS[weekday(day)]))
+    }
+
+    /// The days a session could move to: the `n` days from `from` that are in the plan and have
+    /// no workout yet.
+    pub fn free_dates(&self, start: i64, from: i64, n: i64) -> Vec<i64> {
+        (from..from + n).filter(|d| self.slot_on(start, *d).is_some_and(|(w, day)| self.weeks[w].on(day).is_none())).collect()
+    }
+
+    /// Moves one session, week `week` (from 0) on `day`, to a free day; nothing else moves.
+    /// Returns each session's number before and after (only those that changed), so recorded
+    /// sessions can follow; None if there is no such session or the day is taken.
+    pub fn reschedule(&mut self, week: usize, day: &str, to_week: usize, to_day: &str) -> Option<Vec<(u32, u32)>> {
+        let to_day = DAYS.into_iter().find(|d| *d == to_day)?;
+        if self.weeks.get(to_week)?.on(to_day).is_some() {
+            return None;
+        }
+        let i = self.weeks.get(week)?.days.iter().position(|d| d.day == day)?;
+        let slot = |s: &PlanSession| (s.week as usize - 1, s.day.to_string());
+        let before: Vec<((usize, String), u32)> = self.sessions().iter().map(|s| (slot(s), s.ordinal)).collect();
+        let mut moved = self.weeks[week].days.remove(i);
+        moved.day = to_day.to_string();
+        self.weeks[to_week].days.push(moved);
+        // Keep the week's days in weekday order, as written by hand.
+        self.weeks[to_week].days.sort_by_key(|d| DAYS.iter().position(|x| *x == d.day).unwrap_or(7));
+        let after: Vec<((usize, String), u32)> = self.sessions().iter().map(|s| (slot(s), s.ordinal)).collect();
+        let mut map = Vec::new();
+        for (k, old) in before {
+            let k = if k == (week, day.to_string()) { (to_week, to_day.to_string()) } else { k };
+            if let Some((_, new)) = after.iter().find(|(a, _)| *a == k)
+                && *new != old
+            {
+                map.push((old, *new));
+            }
+        }
+        Some(map)
+    }
+
+    /// Removes week `n` (from 0), if it was added with `repeat_week`. Returns the sessions before
+    /// it and how many it held; None if there is no such week or it is one of the plan's own.
+    pub fn remove_week(&mut self, n: usize) -> Option<(u32, u32)> {
+        if !self.weeks.get(n)?.repeat {
+            return None;
+        }
+        let span = self.week_span(n);
+        self.weeks.remove(n);
+        Some(span)
     }
 
     /// Every day any week trains on, in weekday order: the columns of the plan grid.

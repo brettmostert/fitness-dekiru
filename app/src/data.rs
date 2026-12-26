@@ -65,6 +65,12 @@ pub struct Data {
     /// Every plan in full, for the Plans table.
     pub all_plans: Vec<Plan>,
     pub done: Vec<u32>,
+    /// Sessions of the active plan passed over: not done, but the plan has moved on.
+    pub skipped: Vec<u32>,
+    /// When the active plan was last started over (unix ms), if ever.
+    pub plan_reset: Option<i64>,
+    /// The Monday (days since 1970-01-01) the active plan's week 1 starts: each session's date.
+    pub plan_start: i64,
     pub library: Vec<LibraryEntry>,
     pub equipment: Vec<Equipment>,
     pub routines: Vec<Routine>,
@@ -100,6 +106,9 @@ impl Data {
             plan: None,
             all_plans: Vec::new(),
             done: Vec::new(),
+            skipped: Vec::new(),
+            plan_reset: None,
+            plan_start: 0,
             library: Vec::new(),
             equipment: Vec::new(),
             routines: Vec::new(),
@@ -112,12 +121,32 @@ impl Data {
         Ok(d)
     }
 
+    /// The active plan's sessions it has moved past: done or skipped. The next session is the
+    /// first not among them.
+    pub fn passed(&self) -> Vec<u32> {
+        self.done.iter().chain(&self.skipped).copied().collect()
+    }
+
     /// Reloads every cached list from the store.
     pub fn refresh(&mut self) {
         self.plans = self.store.plans().unwrap_or_default();
         self.plan = self.store.active_plan().ok().flatten();
         self.all_plans = self.plans.iter().filter_map(|p| self.store.plan(&p.id).ok()).collect();
         self.done = self.plan.as_ref().and_then(|p| self.store.done_sessions(&p.id).ok()).unwrap_or_default();
+        self.plan_reset = self.plan.as_ref().and_then(|p| self.store.plan_reset_at(&p.id).ok().flatten());
+        self.skipped = self.plan.as_ref().and_then(|p| self.store.skipped_sessions(&p.id).ok()).unwrap_or_default();
+        self.plan_start = match &self.plan {
+            Some(p) => match self.store.plan_start(&p.id).ok().flatten() {
+                Some(day) => day,
+                None => {
+                    // A plan without dates yet. Kept, so the dates stay put from now on.
+                    let day = default_start(p, &self.passed(), today());
+                    self.store.set_plan_start(&p.id, day).ok();
+                    day
+                }
+            },
+            None => 0,
+        };
         self.library = self.store.library().unwrap_or_default();
         self.equipment = self.store.equipment().unwrap_or_default();
         self.routines = self.store.routines().unwrap_or_default();
@@ -185,11 +214,115 @@ pub fn now_ms() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
 }
 
-/// "24 Dec 2026, 07:36" in local time is more than std offers; UTC date is enough for a list.
+/// Where a plan's week 1 starts when it is first followed (or started over): the week it has got
+/// to is this week, or next week if the next session's day this week has already gone, so no
+/// session is missed before there was a chance to do it.
+pub fn default_start(plan: &dekiru_core::model::Plan, passed: &[u32], today: i64) -> i64 {
+    let monday = dekiru_core::model::monday_of(today);
+    let Some(next) = dekiru_core::rules::next_session(plan, passed) else { return monday };
+    let start = monday - 7 * (i64::from(next.week) - 1);
+    if next.date(start) < today { start + 7 } else { start }
+}
+
+/// Today in local time, as days since 1970-01-01. `DEKIRU_TODAY=2026-12-23` sets it, for
+/// snapshots and trying the plan's dates.
+pub fn today() -> i64 {
+    if let Some(day) = std::env::var("DEKIRU_TODAY").ok().and_then(|v| parse_day(&v)) {
+        return day;
+    }
+    local_day(now_ms())
+}
+
+/// Milliseconds until just after the next local midnight.
+pub fn ms_to_midnight() -> u64 {
+    let secs = now_ms().div_euclid(1000);
+    let local = secs + local_offset(secs);
+    let left = (local.div_euclid(86_400) + 1) * 86_400 - local;
+    (left.max(1) as u64) * 1000 + 500
+}
+
+/// The local calendar day (days since 1970-01-01) a moment (unix ms) falls on.
+pub fn local_day(ms: i64) -> i64 {
+    let secs = ms.div_euclid(1000);
+    (secs + local_offset(secs)).div_euclid(86_400)
+}
+
+/// The local time zone's offset from UTC at `secs`, in seconds.
+#[cfg(unix)]
+fn local_offset(secs: i64) -> i64 {
+    // SAFETY: localtime_r only writes the `tm` given to it, and is safe across threads.
+    unsafe {
+        let t = secs as libc::time_t;
+        let mut tm: libc::tm = std::mem::zeroed();
+        if libc::localtime_r(&t, &mut tm).is_null() { 0 } else { tm.tm_gmtoff }
+    }
+}
+
+#[cfg(not(unix))]
+fn local_offset(_: i64) -> i64 {
+    0
+}
+
+/// "2026-12-23" as days since 1970-01-01.
+pub fn parse_day(s: &str) -> Option<i64> {
+    let mut it = s.trim().split('-').map(|p| p.parse::<i64>().ok());
+    let (y, m, d) = (it.next()??, it.next()??, it.next()??);
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some(era * 146_097 + doe - 719_468)
+}
+
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/// The day of the month of a calendar day.
+pub fn civil_day(day: i64) -> u32 {
+    civil_from_days(day).2
+}
+
+/// "Mon 21 Dec" for a calendar day (days since 1970-01-01).
+pub fn day_text(day: i64) -> String {
+    let (_, m, d) = civil_from_days(day);
+    format!("{} {d} {}", dekiru_core::model::DAYS[dekiru_core::model::weekday(day)], MONTHS[(m - 1) as usize])
+}
+
+/// "Mon 21 Dec 2026".
+pub fn day_text_year(day: i64) -> String {
+    let (y, _, _) = civil_from_days(day);
+    format!("{} {y}", day_text(day))
+}
+
+/// "21–27 Dec", or "28 Dec – 3 Jan" across months: the seven days from `day`.
+pub fn week_text(day: i64) -> String {
+    let ((_, m1, d1), (_, m2, d2)) = (civil_from_days(day), civil_from_days(day + 6));
+    if m1 == m2 {
+        format!("{d1}–{d2} {}", MONTHS[(m1 - 1) as usize])
+    } else {
+        format!("{d1} {} – {d2} {}", MONTHS[(m1 - 1) as usize], MONTHS[(m2 - 1) as usize])
+    }
+}
+
+/// "today", "tomorrow", "in 3 days", "yesterday", "4 days ago".
+pub fn days_away(day: i64) -> String {
+    match day - today() {
+        0 => "today".into(),
+        1 => "tomorrow".into(),
+        -1 => "yesterday".into(),
+        n if n > 0 => format!("in {n} days"),
+        n => format!("{} days ago", -n),
+    }
+}
+
+/// "24 Dec 2026": the local date a moment (unix ms) falls on.
 pub fn date_text(ms: i64) -> String {
-    let days = ms.div_euclid(86_400_000);
+    let days = local_day(ms);
     let (y, m, d) = civil_from_days(days);
-    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     format!("{d} {} {y}", MONTHS[(m - 1) as usize])
 }
 

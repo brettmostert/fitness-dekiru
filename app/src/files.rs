@@ -64,7 +64,16 @@ pub fn import_bytes(s: &mut State, bytes: &[u8]) -> Result<String, String> {
     match format.as_str() {
         dekiru_core::model::PLAN_FORMAT => {
             let plan: Plan = serde_json::from_value(value).map_err(|e| e.to_string())?;
-            s.data.store.import_plan(&plan).map_err(|e| e.to_string())?;
+            // A new version of a plan already here: finished and skipped sessions keep their
+            // weeks and days.
+            match s.data.store.plan(&plan.id) {
+                Ok(old) => {
+                    let map = dekiru_core::model::renumbering(&old, &plan, Some);
+                    s.data.store.save_plan_remapped(&plan, |n| map.iter().find(|(o, _)| *o == n).and_then(|(_, to)| *to)).map_err(|e| e.to_string())?;
+                }
+                Err(_) => s.data.store.import_plan(&plan).map_err(|e| e.to_string())?,
+            }
+            s.undo = None;
             Ok(format!("Imported plan \"{}\" ({} sessions)", plan.name, plan.sessions().len()))
         }
         dekiru_store::HISTORY_FORMAT => {

@@ -254,14 +254,43 @@ pub fn log(line: &str) {
     }
 }
 
-/// Keeps the last few utterances as 16 kHz WAV files beside the database, so recognition can be
-/// checked against a real voice and room. Returns the file name.
+/// Whether to keep recordings of what was said, and its words in voice.log: off unless turned on
+/// in Settings (`voice.keep_clips`), for checking recognition against a real voice and room.
+pub static KEEP_RECORDINGS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn keeping() -> bool {
+    KEEP_RECORDINGS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Where kept recordings go: beside the database.
+pub fn clips_dir() -> PathBuf {
+    crate::data::db_path().with_file_name("voice-clips")
+}
+
+/// How many recordings are kept.
+pub fn clip_count() -> usize {
+    std::fs::read_dir(clips_dir()).map_or(0, |d| d.filter_map(Result::ok).filter(|e| e.path().extension().is_some_and(|x| x == "wav")).count())
+}
+
+/// Deletes every kept recording.
+pub fn delete_clips() {
+    if let Ok(d) = std::fs::read_dir(clips_dir()) {
+        for e in d.filter_map(Result::ok) {
+            if e.path().extension().is_some_and(|x| x == "wav") {
+                std::fs::remove_file(e.path()).ok();
+            }
+        }
+    }
+}
+
+/// Keeps the last few utterances as 16 kHz WAV files beside the database, when recordings are
+/// turned on. Returns the file name.
 fn save_clip(audio: &[f32]) -> String {
     const KEEP: usize = 50;
-    if cfg!(test) {
+    if cfg!(test) || !keeping() {
         return String::new();
     }
-    let dir = crate::data::db_path().with_file_name("voice-clips");
+    let dir = clips_dir();
     if std::fs::create_dir_all(&dir).is_err() {
         return String::new();
     }
@@ -834,7 +863,9 @@ fn worker(
             if let Some(r) = st.get_result() {
                 let text = r.text.trim().to_string();
                 let clip = save_clip(&audio);
-                log(&format!("heard: {text} ({} ms, {clip})", decode_start.elapsed().as_millis()));
+                // The words go in the log only while recordings are kept.
+                let words = if keeping() { text.as_str() } else { "…" };
+                log(&format!("heard: {words} ({} ms, {clip})", decode_start.elapsed().as_millis()));
                 if !text.is_empty() {
                     let screen = shared.lock().unwrap().screen.clone();
                     let decision = match (decider.as_mut(), screen) {

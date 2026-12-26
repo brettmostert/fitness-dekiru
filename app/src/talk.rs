@@ -19,6 +19,8 @@ pub struct VoicePrefs {
     /// Index into `engine.voices()`.
     pub voice: usize,
     pub speed: f32,
+    /// Keep recordings of what was said (and its words in voice.log), to check recognition.
+    pub keep_clips: bool,
 }
 
 impl VoicePrefs {
@@ -27,10 +29,11 @@ impl VoicePrefs {
         VoicePrefs {
             cues: get("voice.cues").as_deref() != Some("off"),
             listen: get("voice.listen").as_deref() != Some("off"),
-            // Piper's Amy unless another was chosen.
-            engine: get("voice.engine").and_then(|k| voice::Engine::from_key(&k)).unwrap_or(voice::Engine::Piper),
+            // Supertonic's voice 1 unless another was chosen.
+            engine: get("voice.engine").and_then(|k| voice::Engine::from_key(&k)).unwrap_or(voice::Engine::Supertonic),
             voice: get("voice.voice").and_then(|v| v.parse().ok()).unwrap_or(0),
             speed: get("voice.speed").and_then(|v| v.parse().ok()).unwrap_or(1.0),
+            keep_clips: get("voice.keep_clips").as_deref() == Some("on"),
         }
     }
 
@@ -41,6 +44,13 @@ impl VoicePrefs {
         store.set_pref("voice.engine", self.engine.key()).ok();
         store.set_pref("voice.voice", &self.voice.to_string()).ok();
         store.set_pref("voice.speed", &format!("{:.2}", self.speed)).ok();
+        store.set_pref("voice.keep_clips", on(self.keep_clips)).ok();
+        self.apply();
+    }
+
+    /// Puts the settings the voice worker reads directly into effect.
+    pub fn apply(&self) {
+        voice::KEEP_RECORDINGS.store(self.keep_clips, std::sync::atomic::Ordering::Relaxed);
     }
 
     pub fn style(&self) -> VoiceStyle {

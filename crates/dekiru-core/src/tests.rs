@@ -166,6 +166,89 @@ fn a_manual_rest_waits_for_you() {
 }
 
 #[test]
+fn repeat_week_inserts_a_copy_and_only_repeats_can_go() {
+    let mut p = plan();
+    let weeks = p.weeks.len();
+    let total = p.sessions().len() as u32;
+    let wk2 = p.sessions().iter().filter(|s| s.week == 2).count() as u32;
+    let through2 = p.sessions().iter().filter(|s| s.week <= 2).count() as u32;
+    assert_eq!(p.repeat_week(1), Some((through2, wk2)));
+    assert_eq!(p.weeks.len(), weeks + 1);
+    assert!(p.weeks[2].repeat && !p.weeks[1].repeat);
+    assert_eq!(p.weeks[2].days, p.weeks[1].days, "the new week 3 is week 2 again");
+    assert_eq!(p.sessions().len() as u32, total + wk2);
+    assert_eq!(p.remove_week(1), None, "the plan's own weeks stay");
+    assert_eq!(p.remove_week(2), Some((through2, wk2)));
+    assert_eq!(p, plan(), "removing the repeat gives the plan back");
+    // The mark survives a save.
+    p.repeat_week(0);
+    let back: Plan = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+    assert!(back.weeks[1].repeat);
+}
+
+#[test]
+fn rescheduling_moves_one_session_only() {
+    let mut p = plan();
+    let days: Vec<String> = p.weeks[0].days.iter().map(|d| d.day.clone()).collect();
+    assert_eq!(days, ["Mon", "Wed", "Fri"]);
+    let wed = p.weeks[0].on("Wed").unwrap().to_string();
+    // Starting on Monday 21 Dec 2026 (day 20808): Tue 22 is free, Wed 23 is taken.
+    let start = 20_808;
+    assert_eq!(crate::model::weekday(start), 0);
+    let free = p.free_dates(start, start, 14);
+    assert!(free.contains(&(start + 1)) && free.contains(&(start + 8)) && !free.contains(&(start + 2)));
+    assert_eq!(p.slot_on(start, start + 10), Some((1, "Thu")));
+    assert_eq!(p.slot_on(start, start - 1), None);
+    assert_eq!(p.reschedule(0, "Mon", 0, "Wed"), None, "a day already taken");
+    // Monday's session moves to Saturday: Wednesday and Friday keep their days and come first.
+    let map = p.reschedule(0, "Mon", 0, "Sat").unwrap();
+    assert_eq!(map, vec![(1, 3), (2, 1), (3, 2)]);
+    assert_eq!(p.weeks[0].on("Wed"), Some(wed.as_str()));
+    assert!(p.weeks[0].on("Mon").is_none());
+    assert_eq!(p.sessions().len(), plan().sessions().len());
+    assert!(p.weeks[1..] == plan().weeks[1..], "later weeks are untouched");
+}
+
+#[test]
+fn sessions_have_dates_and_today_is_separate_from_next() {
+    use crate::rules::{missed, on_day, upcoming};
+    let p = plan();
+    let start = 20_808; // Monday 21 Dec 2026
+    assert_eq!(crate::model::monday_of(start + 4), start);
+    let s = p.sessions();
+    assert_eq!((s[0].date(start), s[1].date(start), s[3].date(start)), (start, start + 2, start + 7));
+    // Wednesday, with Monday's session not done: today is Wednesday's, Monday's was missed,
+    // and next is Friday's.
+    let wed = start + 2;
+    assert_eq!(on_day(&p, start, wed)[0].ordinal, 2);
+    assert_eq!(missed(&p, start, wed, &[]).iter().map(|x| x.ordinal).collect::<Vec<_>>(), vec![1]);
+    assert_eq!(upcoming(&p, start, wed, &[]).first().map(|x| x.ordinal), Some(3));
+    assert!(missed(&p, start, wed, &[1]).is_empty(), "done or skipped is not missed");
+    assert!(on_day(&p, start, start + 1).is_empty(), "Tuesday is a rest day");
+}
+
+#[test]
+fn renumbering_follows_weeks_and_days() {
+    use crate::model::renumbering;
+    let old = plan();
+    // Week 1 removed, week 2 moved from Mon/Wed/Fri to Tue/Thu/Sat: week 2's sessions (4, 5, 6)
+    // become 1, 2, 3; week 1's are gone.
+    let mut new = old.clone();
+    new.weeks.remove(0);
+    for d in &mut new.weeks[0].days {
+        d.day = match d.day.as_str() {
+            "Mon" => "Tue",
+            "Wed" => "Thu",
+            _ => "Sat",
+        }
+        .into();
+    }
+    let map = renumbering(&old, &new, |w| w.checked_sub(1));
+    assert_eq!(&map[..6], &[(1, None), (2, None), (3, None), (4, Some(1)), (5, Some(2)), (6, Some(3))]);
+    assert_eq!(map.len(), old.sessions().len());
+}
+
+#[test]
 fn next_session_follows_plan_order() {
     let p = plan();
     assert_eq!(next_session(&p, &[]).unwrap().workout.id, "basics-a-1");

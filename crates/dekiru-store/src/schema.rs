@@ -213,6 +213,30 @@ DELETE FROM routines WHERE plan_id IS NOT NULL;
 ALTER TABLE sets ADD COLUMN target_lo INTEGER;
 ALTER TABLE sets ADD COLUMN target_hi INTEGER;
 "#,
+    r#"
+-- Starting a plan over: its progress counts only runs from this time on. The runs before it
+-- stay, so history is untouched. Not tied to plans by a foreign key, so a plan reloaded or
+-- edited (its row replaced) keeps its start.
+CREATE TABLE plan_resets (
+    plan_id TEXT PRIMARY KEY,
+    at      INTEGER NOT NULL          -- unix ms
+);
+"#,
+    r#"
+-- Planned sessions passed over: the plan moves on without them, and they are not done.
+-- (IF NOT EXISTS: a development build briefly made it in the migration before.)
+CREATE TABLE IF NOT EXISTS plan_skips (
+    plan_id TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    at      INTEGER NOT NULL,         -- unix ms
+    PRIMARY KEY (plan_id, ordinal)
+);
+-- The Monday a plan's week 1 starts: each session's date is that, plus its week and weekday.
+CREATE TABLE plan_starts (
+    plan_id TEXT PRIMARY KEY,
+    day     INTEGER NOT NULL          -- days since 1970-01-01
+);
+"#,
 ];
 
 pub fn migrate(db: &Connection) -> rusqlite::Result<()> {

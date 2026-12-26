@@ -35,15 +35,19 @@ pub enum Screen {
 }
 
 impl Screen {
-    const ALL: [(Screen, &'static str); 7] = [
-        (Screen::Today, "Today"),
-        (Screen::Plan, "Plans"),
-        (Screen::Workouts, "Workouts"),
-        (Screen::Routines, "Routines"),
-        (Screen::Exercises, "Exercises"),
-        (Screen::History, "History"),
-        (Screen::Settings, "Settings"),
-    ];
+    /// The places the navigation goes: the bottom bar on a phone, the sidebar on a wider window.
+    /// Library holds Exercises and Routines; Settings is reached from Today (on a phone) or the
+    /// foot of the sidebar.
+    const NAV: [(Screen, &'static str); 5] =
+        [(Screen::Today, "Today"), (Screen::Plan, "Plans"), (Screen::Workouts, "Workouts"), (Screen::Exercises, "Library"), (Screen::History, "History")];
+
+    /// The navigation item this screen sits under.
+    fn nav(self) -> Screen {
+        match self {
+            Screen::Routines => Screen::Exercises,
+            other => other,
+        }
+    }
 }
 
 pub struct State {
@@ -89,14 +93,28 @@ pub struct State {
     pub reps_typed: Option<(String, i64)>,
     /// A delete button waiting for its confirmation, by key.
     pub armed: Option<String>,
+    /// Light, dark, or as the system is.
+    pub appearance: ui::Appearance,
+    /// The local day the screen was last drawn for, to redraw when it changes at midnight.
+    pub day: i64,
+    /// The last change to the plan's sessions from Today or a workout, offered back with Undo.
+    pub undo: Option<screens::Undo>,
     /// The sidebar shows only its icons.
     pub sidebar_min: bool,
     /// Width of the content area, from layout; narrow content shows icon buttons without words.
     pub content_w: f32,
+    /// Width of the window, from layout; below `ui::PHONE_BELOW` it is laid out as a phone.
+    pub window_w: f32,
+    /// Height of the window, from layout, to place the floating New button.
+    pub window_h: f32,
     /// The search text on the Plans, Workouts and Exercises tables.
     pub filter: TextEdit,
     /// Asked "end the session?".
     pub confirm_end: bool,
+    /// How the player lays out a set, kept as the `player.view` preference.
+    pub look: player_view::Look,
+    /// The player's view menu is open.
+    pub look_menu: bool,
 }
 
 impl State {
@@ -105,14 +123,22 @@ impl State {
     }
 
     /// Starts the next planned session.
+    /// Starts the first session in plan order not yet done or skipped.
     pub fn start_next(&mut self) {
         let Some(plan) = self.data.plan.clone() else { return };
-        let Some(next) = dekiru_core::rules::next_session(&plan, &self.data.done) else {
-            self.toast("Plan complete");
-            return;
-        };
-        let name = format!("Week {}, {}: {}", next.week, next.day, next.workout.name);
-        let (workout, ordinal) = (next.workout.clone(), next.ordinal);
+        match dekiru_core::rules::next_session(&plan, &self.data.passed()) {
+            Some(next) => self.start_planned(next.ordinal),
+            None => self.toast("Plan complete"),
+        }
+    }
+
+    /// Starts one session of the active plan, by its number: today's, a missed one, or one early.
+    pub fn start_planned(&mut self, ordinal: u32) {
+        let Some(plan) = self.data.plan.clone() else { return };
+        let Some(ps) = plan.sessions().into_iter().find(|x| x.ordinal == ordinal) else { return };
+        let name = format!("Week {}, {}: {}", ps.week, data::day_text(ps.date(self.data.plan_start)), ps.workout.name);
+        let workout = ps.workout.clone();
+        self.picker = None;
         self.start(Some(&plan), &workout, Some(ordinal), name);
     }
 
@@ -163,7 +189,22 @@ fn init() -> State {
 fn init_with(mut data: Data) -> State {
     let active = data.store.open_run().ok().flatten().and_then(|r| Active::resume(&mut data, &r, None));
     let voice = talk::VoicePrefs::load(&data.store);
+    voice.apply();
+    let appearance = ui::Appearance::load(&data.store);
+    let look = player_view::Look::load(&data.store);
     let sidebar_min = data.store.pref("sidebar").as_deref() == Some("collapsed") || std::env::var("DEKIRU_SIDEBAR").as_deref() == Ok("collapsed");
+    // Measured on every layout; a snapshot takes them from its window size.
+    let (window_w, window_h) = snap_size().unwrap_or((1200.0, 760.0));
+    let content_w = std::env::var("DEKIRU_CONTENT_W").ok().and_then(|v| v.parse().ok()).unwrap_or_else(|| {
+        let side = match (&active, sidebar_min) {
+            (Some(_), _) => 0.0,
+            _ if window_w < ui::PHONE_BELOW => 0.0,
+            _ if window_w < ui::RAIL_BELOW => 60.0,
+            (None, true) => 60.0,
+            (None, false) => 200.0,
+        };
+        window_w - side
+    });
     State {
         data,
         screen: Screen::Today,
@@ -188,16 +229,30 @@ fn init_with(mut data: Data) -> State {
         sidebar_min,
         exercise_view: None,
         armed: None,
+        undo: None,
+        day: data::today(),
+        appearance,
         reps_typed: None,
         coach: None,
         voice,
         heard: None,
         confirm: None,
         download: None,
-        // Measured on the first layout; a snapshot sets it from its window size.
-        content_w: std::env::var("DEKIRU_CONTENT_W").ok().and_then(|v| v.parse().ok()).unwrap_or(1200.0),
+        content_w,
+        window_w,
+        window_h,
         confirm_end: false,
+        look,
+        look_menu: false,
     }
+}
+
+/// The window size a snapshot asked for (`--size 390x844`); a snapshot renders before any layout.
+fn snap_size() -> Option<(f32, f32)> {
+    let args: Vec<String> = std::env::args().collect();
+    let i = args.iter().position(|a| a == "--size")?;
+    let (w, h) = args.get(i + 1)?.split_once('x')?;
+    Some((w.parse().ok()?, h.parse().ok()?))
 }
 
 fn setup(s: &mut State, waker: Waker) {
@@ -210,6 +265,13 @@ fn setup(s: &mut State, waker: Waker) {
 
 fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     let mut changed = false;
+    // A new day: Today, missed sessions and the plan's marks move on, even with nothing touched.
+    let today = data::today();
+    if today != s.day {
+        s.day = today;
+        changed = true;
+    }
+    tx.wake_after(Duration::from_millis(data::ms_to_midnight()));
     if let Some((_, until)) = &s.toast {
         if data::now_ms() >= *until {
             s.toast = None;
@@ -251,7 +313,8 @@ fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     changed
 }
 
-/// Player shortcuts: Space start or done, P pause, S skip, Z undo, R more rest, 1–9 reps.
+/// Player shortcuts: Space start or done, P pause, S skip, Z undo, R more rest, V the next view,
+/// 1–9 reps.
 fn on_key(s: &mut State, ev: &KeyEvent, _: &mut Tx) -> bool {
     let Some(a) = s.active.as_mut() else { return false };
     let Key::Text(t) = &ev.key else { return false };
@@ -276,6 +339,11 @@ fn on_key(s: &mut State, ev: &KeyEvent, _: &mut Tx) -> bool {
             return true;
         }
         "r" if a.state.phase == Phase::Rest => Some(E::AddRest { seconds: Some(30) }),
+        "v" => {
+            let next = s.look.next();
+            player_view::set_look(s, next);
+            return true;
+        }
         // Reps, typed: a second digit within a second makes two digits ("1", "2": 12).
         d if d.len() == 1 && d.chars().all(|c| c.is_ascii_digit()) => {
             let now = data::now_ms();
@@ -296,8 +364,10 @@ fn on_key(s: &mut State, ev: &KeyEvent, _: &mut Tx) -> bool {
 }
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
+    ui::set_dark(s.appearance.dark(cx.system_dark()));
     let t = ui::theme();
-    ui::set_compact(s.content_w < ui::COMPACT_BELOW);
+    ui::set_layout(s.window_w, s.content_w);
+    let phone = ui::phone();
     let body = if let Some(a) = &s.active {
         player_view::view(s, a, cx)
     } else {
@@ -314,35 +384,147 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
                 Screen::Settings => screens::settings(s),
             }
         };
-        row().w_full().h_full().child(sidebar(s)).child(
-            col()
-                .key("content")
-                .grow(1.0)
-                .h_full()
-                .min_w(0.0)
-                // The scroll view fills what is left of the window and scrolls its content; sized
-                // to its content instead, it would just overflow with nothing to scroll.
-                .child(
-                    col()
-                        .key("scroll")
-                        .w_full()
-                        .grow(1.0)
-                        .min_h(0.0)
-                        .scroll(rune::ScrollSpec::default())
-                        .on_layout(|s: &mut State, r: [f32; 4]| {
-                            if (s.content_w - r[2]).abs() > 1.0 {
-                                s.content_w = r[2];
-                            }
-                        })
-                        .child(content.padding(32.0).gap(16.0).w_full()),
-                ),
-        )
+        let main = col()
+            .key("content")
+            .grow(1.0)
+            .h_full()
+            .min_w(0.0)
+            // The scroll view fills what is left of the window and scrolls its content; sized
+            // to its content instead, it would just overflow with nothing to scroll.
+            .child(
+                col()
+                    .key("scroll")
+                    .w_full()
+                    .grow(1.0)
+                    .min_h(0.0)
+                    .scroll(rune::ScrollSpec::default())
+                    .on_layout(|s: &mut State, r: [f32; 4]| {
+                        if (s.content_w - r[2]).abs() > 1.0 {
+                            s.content_w = r[2];
+                        }
+                    })
+                    .child(content.padding(ui::page_pad()).gap(16.0).w_full()),
+            );
+        if phone { main } else { row().w_full().h_full().child(sidebar(s)).child(main) }
     };
-    let mut root = col().w_full().h_full().fill(t.bg).child(body.grow(1.0).min_h(0.0));
+    let mut root = col()
+        .key("root")
+        .w_full()
+        .h_full()
+        .fill(t.bg)
+        .on_layout(|s: &mut State, r: [f32; 4]| {
+            if (s.window_w - r[2]).abs() > 1.0 {
+                s.window_w = r[2];
+            }
+            if (s.window_h - r[3]).abs() > 1.0 {
+                s.window_h = r[3];
+            }
+        })
+        .child(body.grow(1.0).min_h(0.0));
     if let Some((msg, _)) = &s.toast {
-        root = root.child(row().key("toast").w_full().h(40.0).center().fill(t.card).child(text(msg.clone()).font(rune::tok::type_::BODY).color(t.text)));
+        root = root.child(
+            row()
+                .key("toast")
+                .w_full()
+                .min_h(40.0)
+                .px(16.0)
+                .py(8.0)
+                .center()
+                .fill(t.card)
+                .child(text(msg.clone()).font(rune::tok::type_::BODY).color(t.text).wrap()),
+        );
+    }
+    // A phone has the bottom bar, except in a workout and in an editor, which fill the screen.
+    if phone && s.active.is_none() && s.editor.is_none() {
+        root = root.child(bottom_bar(s));
+        if let Some((name, f)) = screens::new_action(s) {
+            root = root.child(fab(s, name, f));
+        }
+    }
+    if phone && s.active.is_none() && s.picker.is_some() {
+        root = root.child(editors::picker_sheet(s));
     }
     root
+}
+
+/// The floating New button on a phone's list screens, bottom right, over the list and above the
+/// bottom bar.
+fn fab(s: &State, name: &'static str, f: fn(&mut State)) -> El {
+    const W: f32 = 112.0;
+    const H: f32 = 56.0;
+    let toast = if s.toast.is_some() { 40.0 } else { 0.0 };
+    let (x, y) = (s.window_w - 16.0 - W, s.window_h - 72.0 - toast - 16.0 - H);
+    row()
+        .key("fab")
+        .role("button")
+        .label(name)
+        .help(name)
+        .focusable(true)
+        .absolute(x, y)
+        .size(W, H)
+        .gap(8.0)
+        .center()
+        .radius(16.0)
+        .fill(ui::accent())
+        .shadow(6.0, 18.0, rune::Color::BLACK.alpha(0.45))
+        .hover(ui::theme().hover)
+        .press(ui::theme().press)
+        .child(text("+").font(ui::BIG).color(rune::Color::WHITE))
+        .child(text("New").font(rune::tok::type_::TITLE).color(rune::Color::WHITE))
+        .on_press(f)
+}
+
+/// Goes to a screen from the navigation, closing whatever was open on the one before.
+fn go(s: &mut State, screen: Screen) {
+    // Library opens on whichever of its two tabs was last open.
+    s.screen = if screen == Screen::Exercises && s.screen == Screen::Routines { Screen::Routines } else { screen };
+    s.editor = None;
+    s.picker = None;
+    s.workout = None;
+    s.plan_view = None;
+    s.routine = None;
+    s.exercise_view = None;
+    s.armed = None;
+    if s.active.is_none() {
+        s.coach = None;
+    }
+    s.filter = TextEdit::new("");
+}
+
+/// The phone's navigation: five places along the bottom, as on Android.
+fn bottom_bar(s: &State) -> El {
+    let t = ui::theme();
+    let mut bar = row().key("bottom-bar").role("tablist").label("Main").w_full().h(72.0).fill(t.card).border(1.0, t.card_border);
+    for (screen, name) in Screen::NAV {
+        let on = s.screen.nav() == screen;
+        let (glyph, color) = screen.icon();
+        bar = bar.child(
+            col()
+                .key(format!("tab-{name}"))
+                .role("tab")
+                .label(name)
+                .checked(on)
+                .focusable(true)
+                .grow(1.0)
+                .w(0.0)
+                .h_full()
+                .gap(4.0)
+                .center()
+                .press(t.press)
+                .child(
+                    row()
+                        .w(56.0)
+                        .h(30.0)
+                        .radius(15.0)
+                        .center()
+                        .fill(if on { color.alpha(0.22) } else { rune::Color::TRANSPARENT })
+                        .child(rune::icon(glyph, 20.0).color(if on { color } else { t.text_secondary })),
+                )
+                .child(text(name).font(rune::tok::type_::LABEL).color(if on { t.text } else { t.text_secondary }))
+                .on_press(move |s: &mut State| go(s, screen)),
+        );
+    }
+    bar
 }
 
 impl Screen {
@@ -350,13 +532,13 @@ impl Screen {
     fn icon(self) -> (&'static rune::Icon, rune::Color) {
         use rune::Color;
         match self {
-            Screen::Today => (&icons::TODAY, Color::srgb(0x5AA8FF)),
-            Screen::Plan => (&icons::PLANS, Color::srgb(0x3CCFC0)),
-            Screen::Workouts => (&icons::WORKOUTS, Color::srgb(0xFF9F43)),
-            Screen::Routines => (&icons::ROUTINES, Color::srgb(0xB18CFF)),
-            Screen::Exercises => (&icons::EXERCISES, Color::srgb(0x5BD67A)),
-            Screen::History => (&icons::HISTORY, Color::srgb(0xFF6FA8)),
-            Screen::Settings => (&icons::SETTINGS, Color::srgb(0xA0A7B4)),
+            Screen::Today => (&icons::TODAY, ui::ink(Color::srgb(0x5AA8FF))),
+            Screen::Plan => (&icons::PLANS, ui::ink(Color::srgb(0x3CCFC0))),
+            Screen::Workouts => (&icons::WORKOUTS, ui::ink(Color::srgb(0xFF9F43))),
+            Screen::Routines => (&icons::ROUTINES, ui::ink(Color::srgb(0xB18CFF))),
+            Screen::Exercises => (&icons::EXERCISES, ui::ink(Color::srgb(0x5BD67A))),
+            Screen::History => (&icons::HISTORY, ui::ink(Color::srgb(0xFF6FA8))),
+            Screen::Settings => (&icons::SETTINGS, ui::ink(Color::srgb(0xA0A7B4))),
         }
     }
 }
@@ -365,7 +547,9 @@ impl Screen {
 /// has a tooltip.
 fn sidebar(s: &State) -> El {
     let t = ui::theme();
-    let mini = s.sidebar_min;
+    // A narrow window gets the icons only, as a rail; the toggle can't open it.
+    let forced = s.window_w < ui::RAIL_BELOW;
+    let mini = s.sidebar_min || forced;
     let mut nav = col().key("sidebar").w(if mini { 60.0 } else { 200.0 }).h_full().py(16.0).px(if mini { 10.0 } else { 16.0 }).gap(4.0).fill(t.card);
     let toggle = row()
         .key("sidebar-toggle")
@@ -384,52 +568,47 @@ fn sidebar(s: &State) -> El {
             let v = if s.sidebar_min { "collapsed" } else { "open" };
             s.data.store.set_pref("sidebar", v).ok();
         });
-    nav = nav.child(if mini {
+    nav = nav.child(if forced {
+        row().h(28.0)
+    } else if mini {
         row().h(28.0).center().child(toggle)
     } else {
         row().h(28.0).center_y().child(text("Dekiru").font(ui::H2).color(t.text)).child(rune::spacer()).child(toggle)
     });
     nav = nav.child(rune::el().h(12.0));
-    for (screen, name) in Screen::ALL {
-        let on = s.screen == screen;
-        let (glyph, color) = screen.icon();
-        let mut item = row()
-            .key(format!("nav-{name}"))
-            .role("tab")
-            .label(name)
-            .help(name)
-            .checked(on)
-            .focusable(true)
-            .h(36.0)
-            .gap(10.0)
-            .px(if mini { 0.0 } else { 10.0 })
-            .center_y()
-            .radius(rune::tok::radius::MD)
-            .fill(if on { color.alpha(0.18) } else { rune::Color::TRANSPARENT })
-            .hover(t.hover)
-            .on_press(move |s: &mut State| {
-                s.screen = screen;
-                s.editor = None;
-                s.picker = None;
-                s.workout = None;
-                s.plan_view = None;
-                s.routine = None;
-                s.exercise_view = None;
-                s.armed = None;
-                if s.active.is_none() {
-                    s.coach = None;
-                }
-                s.filter = TextEdit::new("");
-            })
-            .child(rune::icon(glyph, 18.0).color(color));
-        if mini {
-            item = item.center();
-        } else {
-            item = item.child(text(name).font(rune::tok::type_::TITLE).color(if on { t.text } else { t.text_secondary }));
-        }
-        nav = nav.child(item);
+    for (screen, name) in Screen::NAV {
+        nav = nav.child(nav_item(s, screen, name));
     }
-    nav
+    nav.child(rune::spacer()).child(nav_item(s, Screen::Settings, "Settings"))
+}
+
+fn nav_item(s: &State, screen: Screen, name: &'static str) -> El {
+    let t = ui::theme();
+    let mini = s.sidebar_min || s.window_w < ui::RAIL_BELOW;
+    let on = s.screen.nav() == screen;
+    let (glyph, color) = screen.icon();
+    let mut item = row()
+        .key(format!("nav-{name}"))
+        .role("tab")
+        .label(name)
+        .help(name)
+        .checked(on)
+        .focusable(true)
+        .h(36.0)
+        .gap(10.0)
+        .px(if mini { 0.0 } else { 10.0 })
+        .center_y()
+        .radius(rune::tok::radius::MD)
+        .fill(if on { color.alpha(0.18) } else { rune::Color::TRANSPARENT })
+        .hover(t.hover)
+        .on_press(move |s: &mut State| go(s, screen))
+        .child(rune::icon(glyph, 18.0).color(color));
+    if mini {
+        item = item.center();
+    } else {
+        item = item.child(text(name).font(rune::tok::type_::TITLE).color(if on { t.text } else { t.text_secondary }));
+    }
+    item
 }
 
 /// Logs five past sessions of Squat & Press, a few days apart, the bell going up, for scenes.
@@ -497,7 +676,8 @@ fn main() {
         setup: Some(setup),
         poll: Some(poll),
         on_key: Some(on_key),
-        min_size: Some((820.0, 560.0)),
+        // As narrow as a phone, so the window can show what Android will.
+        min_size: Some((360.0, 560.0)),
         scenes: &[
             ("today", |s| s.screen = Screen::Today),
             ("plan", |s| s.screen = Screen::Plan),
@@ -532,6 +712,18 @@ fn main() {
                 s.screen = Screen::Workouts;
                 s.stage_filter = vec!["heavy".into(), "peak".into()];
                 s.difficulty_filter = vec![dekiru_core::model::Difficulty::Advanced];
+            }),
+            ("workouts-filter-sheet", |s| {
+                s.screen = Screen::Workouts;
+                s.stage_filter = vec!["base".into()];
+                s.picker = Some(editors::Pick::Filters);
+            }),
+            ("edit-stage-sheet", |s| {
+                s.screen = Screen::Workouts;
+                if let Ok(w) = s.data.store.workout("basics-a-1") {
+                    s.editor = Some(editors::edit_workout(&w, false));
+                }
+                s.picker = Some(editors::Pick::Stage);
             }),
             ("routine-view", |s| {
                 s.screen = Screen::Routines;
@@ -615,6 +807,93 @@ fn main() {
                 to_first_rest(s, "squat-press-4");
                 s.heard = Some(("Done, twelve reps.".into(), "12 reps".into(), data::now_ms()));
             }),
+            ("plan-reset-confirm", |s| {
+                s.start_next();
+                if let Some(a) = s.active.as_mut() {
+                    let mut evs = Vec::new();
+                    for _ in 0..30 {
+                        evs.push(EventKind::StartSet { side: None });
+                        evs.push(EventKind::EndSet { reps: Some(10), kg: None });
+                    }
+                    for e in evs {
+                        a.send(&mut s.data, e);
+                    }
+                    a.send(&mut s.data, EventKind::Finish { effort: Some(4), feel: None, notes: None });
+                }
+                s.end_session();
+                s.screen = Screen::Plan;
+                s.plan_view = s.data.plan.as_ref().map(|p| p.id.clone());
+                s.armed = Some("plan-reset".into());
+            }),
+            ("plan-repeat-week", |s| {
+                s.screen = Screen::Plan;
+                let id = s.data.plan.as_ref().map(|p| p.id.clone()).unwrap_or_default();
+                screens::repeat_week(s, &id, 1);
+                s.plan_view = Some(id);
+            }),
+            ("plan-remove-week-confirm", |s| {
+                s.screen = Screen::Plan;
+                let id = s.data.plan.as_ref().map(|p| p.id.clone()).unwrap_or_default();
+                screens::repeat_week(s, &id, 1);
+                s.plan_view = Some(id);
+                s.armed = Some("rm-week-3".into());
+            }),
+            ("today-skipped", |s| {
+                let n = s.data.plan.as_ref().and_then(|p| dekiru_core::rules::on_day(p, s.data.plan_start, data::today()).first().map(|x| x.ordinal));
+                screens::skip(s, n.unwrap_or(1));
+                s.screen = Screen::Today;
+            }),
+            ("today-missed", |s| {
+                // Week 1 started three weeks ago, with only its first session done.
+                let id = s.data.plan.as_ref().map(|p| p.id.clone()).unwrap_or_default();
+                let monday = dekiru_core::model::monday_of(data::today()) - 21;
+                s.data.store.set_plan_start(&id, monday).ok();
+                s.data.refresh();
+                s.start_next();
+                if let Some(a) = s.active.as_mut() {
+                    a.send(&mut s.data, EventKind::Finish { effort: Some(4), feel: None, notes: None });
+                }
+                s.end_session();
+                s.screen = Screen::Today;
+            }),
+            ("today-reschedule", |s| {
+                s.screen = Screen::Today;
+                s.picker = Some(editors::Pick::Reschedule(1));
+            }),
+            ("workout-planned-next", |s| {
+                s.screen = Screen::Workouts;
+                s.workout = Some("basics-a-1".into());
+            }),
+            ("player-classic", |s| {
+                s.start_adhoc("basics-a-1");
+                let mut evs = Vec::new();
+                for _ in 0..6 {
+                    evs.push(EventKind::StartSet { side: None });
+                    evs.push(EventKind::EndSet { reps: Some(10), kg: None });
+                }
+                evs.push(EventKind::StartSet { side: None });
+                scene_events(s, &evs, -20_000);
+                s.look = player_view::Look::Classic;
+            }),
+            ("player-clock", |s| {
+                s.start_adhoc("basics-a-1");
+                scene_events(s, &[EventKind::StartSet { side: None }], -12_000);
+                s.look = player_view::Look::Clock;
+            }),
+            ("player-view-menu", |s| {
+                s.start_adhoc("basics-a-1");
+                s.look_menu = true;
+            }),
+            ("player-rest-video", |s| {
+                seed_history(s);
+                to_first_rest(s, "squat-press-4");
+                s.look = player_view::Look::Video;
+            }),
+            ("player-rest-clock", |s| {
+                seed_history(s);
+                to_first_rest(s, "squat-press-4");
+                s.look = player_view::Look::Clock;
+            }),
             ("player-work", |s| {
                 s.start_adhoc("basics-a-1");
                 scene_events(s, &[EventKind::StartSet { side: None }], 0);
@@ -683,6 +962,146 @@ mod tests {
             assert!(guard < 100);
         }
         a.send(data, EventKind::Finish { effort: Some(4), feel: None, notes: None });
+    }
+
+    #[test]
+    fn starting_a_plan_over_keeps_history() {
+        let mut s = init_with(temp_data("reset"));
+        s.start_next();
+        let a = s.active.as_mut().expect("started");
+        play_all(a, &mut s.data);
+        s.end_session();
+        assert_eq!(s.data.done, vec![1]);
+        let runs = s.data.history.len();
+        screens::start_plan_over(&mut s);
+        assert!(s.data.done.is_empty(), "the plan is back at its first session");
+        assert!(s.data.plan_reset.is_some());
+        assert_eq!(s.data.history.len(), runs, "history is kept");
+        let next = dekiru_core::rules::next_session(s.data.plan.as_ref().unwrap(), &s.data.done).unwrap();
+        assert_eq!(next.ordinal, 1);
+        // The next planned workout counts again.
+        s.start_next();
+        let a = s.active.as_mut().unwrap();
+        assert_eq!(a.plan_session, Some(1));
+        play_all(a, &mut s.data);
+        s.end_session();
+        assert_eq!(s.data.done, vec![1]);
+        assert_eq!(s.data.history.len(), runs + 1);
+    }
+
+    #[test]
+    fn skipping_and_rescheduling_move_only_the_one_session() {
+        let mut s = init_with(temp_data("skip"));
+        let plan = s.data.plan.clone().unwrap();
+        let name = |s: &State| {
+            let p = s.data.plan.clone().unwrap();
+            let n = dekiru_core::rules::next_session(&p, &s.data.passed()).unwrap();
+            format!("{} {} {}", n.week, n.day, n.workout.id)
+        };
+        let first = plan.sessions()[0].workout.id.clone();
+        let second = plan.sessions()[1].workout.id.clone();
+        assert_eq!(name(&s), format!("1 Mon {first}"));
+        screens::skip(&mut s, 1);
+        assert_eq!(name(&s), format!("1 Wed {second}"), "skipping moves on to the next");
+        assert!(s.data.done.is_empty(), "a skip is not done");
+        screens::undo(&mut s);
+        assert_eq!(name(&s), format!("1 Mon {first}"));
+        // Monday's session goes to Thursday; Wednesday's keeps its day and comes first.
+        let thursday = s.data.plan_start + 3;
+        screens::reschedule(&mut s, 1, thursday);
+        assert_eq!(name(&s), format!("1 Wed {second}"));
+        let p = s.data.plan.clone().unwrap();
+        assert_eq!(p.weeks[0].on("Thu"), Some(first.as_str()));
+        assert!(p.weeks[0].on("Mon").is_none());
+        assert_eq!(p.weeks[1..], plan.weeks[1..], "nothing else moves");
+        screens::undo(&mut s);
+        assert_eq!(s.data.plan.as_ref().unwrap().weeks, plan.weeks, "undo puts it back on Monday");
+    }
+
+    #[test]
+    fn after_a_break_missed_sessions_go_at_once() {
+        let mut s = init_with(temp_data("break"));
+        let id = s.data.plan.as_ref().unwrap().id.clone();
+        let start = s.data.plan_start - 21; // three weeks ago
+        s.data.store.set_plan_start(&id, start).unwrap();
+        s.data.refresh();
+        let missed = |s: &State| dekiru_core::rules::missed(s.data.plan.as_ref().unwrap(), s.data.plan_start, data::today(), &s.data.passed()).len();
+        let before = missed(&s);
+        assert!(before >= 9);
+        screens::skip_missed(&mut s);
+        assert_eq!(missed(&s), 0);
+        assert_eq!(s.data.skipped.len(), before);
+        screens::undo(&mut s);
+        assert_eq!(missed(&s), before, "undo brings them all back");
+        screens::resume_today(&mut s);
+        assert_eq!(missed(&s), 0, "picking up from today moves the dates instead");
+        assert!(s.data.skipped.is_empty());
+        screens::undo(&mut s);
+        assert_eq!(s.data.plan_start, start);
+    }
+
+    #[test]
+    fn a_new_plan_starts_with_nothing_missed() {
+        let plan = init_with(temp_data("start")).data.plan.unwrap();
+        // Days since 1970-01-01: Mon 21 Dec 2026 is 20808.
+        let (mon, tue, sat) = (20_808, 20_809, 20_813);
+        assert_eq!(data::default_start(&plan, &[], mon), mon, "on Monday, week 1 is this week");
+        assert_eq!(data::default_start(&plan, &[], tue), mon + 7, "Monday's session has gone: week 1 is next week");
+        assert_eq!(data::default_start(&plan, &[], sat), mon + 7);
+        // Week 1 done: on Monday of the next week, week 2 is this week.
+        assert_eq!(data::default_start(&plan, &[1, 2, 3], mon + 7), mon);
+        assert_eq!(data::parse_day("2026-12-21"), Some(mon));
+        assert_eq!(data::day_text(sat), "Sat 26 Dec");
+        assert_eq!(data::week_text(mon + 7), "28 Dec – 3 Jan");
+    }
+
+    #[test]
+    fn the_coach_speaks_with_supertonic_voice_1_by_default() {
+        let s = init_with(temp_data("voice"));
+        assert!(s.voice.engine == voice::Engine::Supertonic && s.voice.voice == 0);
+        assert_eq!(s.voice.engine.voices()[s.voice.voice].name, "1");
+    }
+
+    #[test]
+    fn editing_a_plan_keeps_progress_with_its_weeks() {
+        let mut s = init_with(temp_data("edit-plan"));
+        screens::skip(&mut s, 4); // week 2, Monday
+        let plan = s.data.plan.clone().unwrap();
+        let mut ed = editors::edit_plan(&plan);
+        if let editors::Editor::Plan(p) = &mut ed {
+            p.weeks.remove(0);
+        }
+        s.editor = Some(ed);
+        editors::save_plan(&mut s);
+        assert_eq!(s.data.plan.as_ref().unwrap().weeks.len(), plan.weeks.len() - 1);
+        assert_eq!(s.data.skipped, vec![1], "the skip moved up with its week");
+    }
+
+    #[test]
+    fn a_plan_made_active_again_gets_fresh_dates() {
+        let mut s = init_with(temp_data("reactivate"));
+        let id = s.data.plan.as_ref().unwrap().id.clone();
+        s.data.store.set_plan_start(&id, s.data.plan_start - 70).unwrap(); // ten weeks ago
+        screens::make_active(&mut s, &id);
+        let plan = s.data.plan.clone().unwrap();
+        assert!(dekiru_core::rules::missed(&plan, s.data.plan_start, data::today(), &[]).is_empty());
+    }
+
+    #[test]
+    fn the_player_view_is_kept() {
+        let path = std::env::temp_dir().join(format!("dekiru-test-look-{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let mut s = init_with(Data::open_at(&path).expect("open"));
+        assert_eq!(s.look, player_view::Look::Video, "the video view by default");
+        player_view::set_look(&mut s, player_view::Look::Clock);
+        drop(s);
+        let s = init_with(Data::open_at(&path).expect("reopen"));
+        assert_eq!(s.look, player_view::Look::Clock);
+        let mut l = player_view::Look::Video;
+        for _ in 0..3 {
+            l = l.next();
+        }
+        assert_eq!(l, player_view::Look::Video, "V goes round all three");
     }
 
     #[test]

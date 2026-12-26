@@ -428,44 +428,87 @@ impl Store {
             return Err(Error::Invalid(problems));
         }
         let tx = self.db.transaction()?;
-        for q in &plan.equipment {
-            tx.execute("INSERT OR IGNORE INTO equipment (id, name) VALUES (?1, ?2)", params![q.id, q.name])?;
-        }
-        for e in &plan.exercises {
-            if !known.contains(&e.id) {
-                upsert_exercise(&tx, e, &Source::Plan(plan.id.clone()))?;
-            }
-        }
-        for r in &plan.routines {
-            upsert_routine(&tx, r, Some(&plan.id))?;
-        }
-        for st in &plan.stages {
-            upsert_stage(&tx, st)?;
-        }
-        for w in &plan.workouts {
-            upsert_workout(&tx, w, Some(&plan.id))?;
-        }
-        let body = PlanBody {
-            notes: plan.notes.clone(),
-            training_days: plan.training_days.clone(),
-            alternate_days: plan.alternate_days.clone(),
-            weeks: plan.weeks.clone(),
-        };
-        let first = tx.query_row("SELECT count(*) = 0 FROM plans", [], |r| r.get::<_, bool>(0))?;
-        tx.execute(
-            "INSERT INTO plans (id, name, description, json, active) VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(id) DO UPDATE SET name = ?2, description = ?3, json = ?4",
-            params![plan.id, plan.name, plan.description, serde_json::to_string(&body)?, first],
-        )?;
-        tx.execute("DELETE FROM plan_sessions WHERE plan_id = ?1", [&plan.id])?;
-        for s in plan.sessions() {
-            tx.execute(
-                "INSERT INTO plan_sessions (plan_id, ordinal, week, day, workout_id) VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![plan.id, s.ordinal, s.week, s.day, s.workout.id],
-            )?;
-        }
+        write_plan(&tx, plan, &known)?;
         tx.commit()?;
         Ok(())
+    }
+
+    /// Saves a plan after `Plan::repeat_week` or `Plan::remove_week`: recorded sessions after
+    /// `after` move by `by`. When sessions were removed (`by` below 0), runs on them leave the
+    /// plan's progress but stay in history, under the name they were saved with.
+    pub fn save_plan_shifted(&mut self, plan: &Plan, after: u32, by: i64) -> Result<()> {
+        let gone = if by < 0 { i64::from(after) - by } else { i64::from(after) };
+        self.save_plan_remapped(plan, |n| {
+            let n64 = i64::from(n);
+            if n <= after {
+                Some(n)
+            } else if n64 <= gone {
+                None
+            } else {
+                u32::try_from(n64 + by).ok()
+            }
+        })
+    }
+
+    /// Saves a plan whose sessions were renumbered, and moves what is recorded against them, in
+    /// one transaction: `map` gives each old session number its new one, or None for a session
+    /// that is gone (its runs stay in history but leave the plan; a skip of it is dropped).
+    pub fn save_plan_remapped(&mut self, plan: &Plan, map: impl Fn(u32) -> Option<u32>) -> Result<()> {
+        let known: Vec<String> = self.library()?.into_iter().map(|e| e.exercise.id).collect();
+        let problems = plan.validate(|id| known.iter().any(|k| k == id));
+        if !problems.is_empty() {
+            return Err(Error::Invalid(problems));
+        }
+        let tx = self.db.transaction()?;
+        // New numbers go in negative first, so a session moving onto another's number never meets it.
+        for (table, col, drop) in [("runs", "plan_session", "UPDATE runs SET plan_session = NULL"), ("plan_skips", "ordinal", "DELETE FROM plan_skips")] {
+            let olds: Vec<u32> = {
+                let mut st = tx.prepare(&format!("SELECT DISTINCT {col} FROM {table} WHERE plan_id = ?1 AND {col} > 0"))?;
+                st.query_map([&plan.id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?
+            };
+            for old in olds {
+                match map(old) {
+                    Some(new) if new == old => {}
+                    Some(new) => {
+                        tx.execute(&format!("UPDATE {table} SET {col} = ?3 WHERE plan_id = ?1 AND {col} = ?2"), params![plan.id, old, -i64::from(new)])?;
+                    }
+                    None => {
+                        tx.execute(&format!("{drop} WHERE plan_id = ?1 AND {col} = ?2"), params![plan.id, old])?;
+                    }
+                }
+            }
+            tx.execute(&format!("UPDATE {table} SET {col} = -{col} WHERE plan_id = ?1 AND {col} < 0"), [&plan.id])?;
+        }
+        write_plan(&tx, plan, &known)?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Passes over a planned session: the plan moves on, and it does not count as done.
+    pub fn skip_session(&mut self, plan: &str, ordinal: u32, at: i64) -> Result<()> {
+        self.db.execute("INSERT OR REPLACE INTO plan_skips (plan_id, ordinal, at) VALUES (?1, ?2, ?3)", params![plan, ordinal, at])?;
+        Ok(())
+    }
+
+    pub fn unskip_session(&mut self, plan: &str, ordinal: u32) -> Result<()> {
+        self.db.execute("DELETE FROM plan_skips WHERE plan_id = ?1 AND ordinal = ?2", params![plan, ordinal])?;
+        Ok(())
+    }
+
+    /// The day (since 1970-01-01, a Monday) the plan's week 1 starts, once set.
+    pub fn plan_start(&self, plan: &str) -> Result<Option<i64>> {
+        Ok(self.db.query_row("SELECT day FROM plan_starts WHERE plan_id = ?1", [plan], |r| r.get(0)).optional()?)
+    }
+
+    pub fn set_plan_start(&mut self, plan: &str, day: i64) -> Result<()> {
+        self.db.execute("INSERT INTO plan_starts (plan_id, day) VALUES (?1, ?2) ON CONFLICT(plan_id) DO UPDATE SET day = ?2", params![plan, day])?;
+        Ok(())
+    }
+
+    /// Plan sessions (ordinals) passed over.
+    pub fn skipped_sessions(&self, plan: &str) -> Result<Vec<u32>> {
+        let mut st = self.db.prepare("SELECT ordinal FROM plan_skips WHERE plan_id = ?1 ORDER BY ordinal")?;
+        Ok(st.query_map([plan], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn plans(&self) -> Result<Vec<PlanInfo>> {
@@ -481,6 +524,9 @@ impl Store {
     pub fn delete_plan(&mut self, id: &str) -> Result<()> {
         let tx = self.db.transaction()?;
         tx.execute("DELETE FROM plan_sessions WHERE plan_id = ?1", [id])?;
+        tx.execute("DELETE FROM plan_resets WHERE plan_id = ?1", [id])?;
+        tx.execute("DELETE FROM plan_skips WHERE plan_id = ?1", [id])?;
+        tx.execute("DELETE FROM plan_starts WHERE plan_id = ?1", [id])?;
         let was_active: bool = tx.query_row("SELECT coalesce(max(active), 0) FROM plans WHERE id = ?1", [id], |r| r.get(0))?;
         tx.execute("DELETE FROM plans WHERE id = ?1", [id])?;
         if was_active {
@@ -641,11 +687,29 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Plan sessions (ordinals) with a finished, planned run.
+    /// Plan sessions (ordinals) with a finished, planned run since the plan was last started over.
     pub fn done_sessions(&self, plan: &str) -> Result<Vec<u32>> {
-        let mut st =
-            self.db.prepare("SELECT DISTINCT plan_session FROM runs WHERE plan_id = ?1 AND plan_session IS NOT NULL AND NOT adhoc AND ended IS NOT NULL")?;
+        let mut st = self.db.prepare(
+            "SELECT DISTINCT plan_session FROM runs WHERE plan_id = ?1 AND plan_session IS NOT NULL AND NOT adhoc AND ended IS NOT NULL
+             AND started >= coalesce((SELECT at FROM plan_resets WHERE plan_id = ?1), 0)",
+        )?;
         Ok(st.query_map([plan], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Starts a plan over from its first session: its progress counts only runs from `at` on.
+    /// Nothing is deleted; the runs before stay in history.
+    pub fn reset_plan(&mut self, plan: &str, at: i64) -> Result<()> {
+        let tx = self.db.transaction()?;
+        tx.execute("INSERT INTO plan_resets (plan_id, at) VALUES (?1, ?2) ON CONFLICT(plan_id) DO UPDATE SET at = ?2", params![plan, at])?;
+        // Skips are plans for this time through, not history: a fresh start has none.
+        tx.execute("DELETE FROM plan_skips WHERE plan_id = ?1", [plan])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// When the plan was last started over, if ever (unix ms).
+    pub fn plan_reset_at(&self, plan: &str) -> Result<Option<i64>> {
+        Ok(self.db.query_row("SELECT at FROM plan_resets WHERE plan_id = ?1", [plan], |r| r.get(0)).optional()?)
     }
 
     pub fn sets(&self, run: &str) -> Result<Vec<SetRow>> {
@@ -738,6 +802,48 @@ fn write_sets(db: &Connection, run: &str, sets: &[SetRow]) -> Result<()> {
         db.execute(
             "INSERT INTO sets (run_id, exercise_id, set_no, reps, kg, seconds, skipped, target_lo, target_hi) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             params![run, s.exercise, s.set, s.reps, s.kg, s.seconds, s.skipped, s.target.map(|t| t[0]), s.target.map(|t| t[1])],
+        )?;
+    }
+    Ok(())
+}
+
+/// Writes a plan (its equipment, exercises, routines, stages, workouts and schedule) inside a
+/// transaction; `known` are the exercise ids already in the library.
+fn write_plan(tx: &rusqlite::Transaction<'_>, plan: &Plan, known: &[String]) -> Result<()> {
+    for q in &plan.equipment {
+        tx.execute("INSERT OR IGNORE INTO equipment (id, name) VALUES (?1, ?2)", params![q.id, q.name])?;
+    }
+    for e in &plan.exercises {
+        if !known.contains(&e.id) {
+            upsert_exercise(tx, e, &Source::Plan(plan.id.clone()))?;
+        }
+    }
+    for r in &plan.routines {
+        upsert_routine(tx, r, Some(&plan.id))?;
+    }
+    for st in &plan.stages {
+        upsert_stage(tx, st)?;
+    }
+    for w in &plan.workouts {
+        upsert_workout(tx, w, Some(&plan.id))?;
+    }
+    let body = PlanBody {
+        notes: plan.notes.clone(),
+        training_days: plan.training_days.clone(),
+        alternate_days: plan.alternate_days.clone(),
+        weeks: plan.weeks.clone(),
+    };
+    let first = tx.query_row("SELECT count(*) = 0 FROM plans", [], |r| r.get::<_, bool>(0))?;
+    tx.execute(
+        "INSERT INTO plans (id, name, description, json, active) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(id) DO UPDATE SET name = ?2, description = ?3, json = ?4",
+        params![plan.id, plan.name, plan.description, serde_json::to_string(&body)?, first],
+    )?;
+    tx.execute("DELETE FROM plan_sessions WHERE plan_id = ?1", [&plan.id])?;
+    for s in plan.sessions() {
+        tx.execute(
+            "INSERT INTO plan_sessions (plan_id, ordinal, week, day, workout_id) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![plan.id, s.ordinal, s.week, s.day, s.workout.id],
         )?;
     }
     Ok(())

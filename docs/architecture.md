@@ -69,21 +69,61 @@ applied by `PRAGMA user_version`. The tables hold the library (`exercises`, `equ
 one row per logged set in `sets` (so stats are plain SQL), and `prefs` for settings. JSON is only
 how data enters and leaves: import, export, backup.
 
+A plan's progress is not stored: it is the planned sessions (`runs.plan_session`, the session's
+ordinal) with a finished run.
+
+Sessions have dates. `plan_starts` keeps the Monday the active plan's week 1 starts (days since
+1970-01-01); a session's date is that plus its week and weekday (`PlanSession::date`). "Today"
+is the local date (`data::today()`, from `localtime_r`; `DEKIRU_TODAY=2026-12-28` overrides it).
+The Today screen shows the session dated today, any missed (dated before today, neither done nor
+skipped), and the next after today (`rules::on_day`, `missed`, `upcoming`). A plan without a
+start gets one the first time it is followed (`data::default_start`): the week it has got to is
+this week, or next week if that session's day has already gone, so nothing starts out missed.
+Making a plan active again does the same when nothing in it is done yet. The plan's page moves
+the start a week either way. History dates, "this week" and the streak use the same local day,
+and the app redraws at local midnight.
+
+These change progress without touching history:
+
+- **Skip** records the session in `plan_skips`: the plan moves on, and it is not done. **Skip
+  all** does it for every missed session at once.
+- **Pick up from today** moves the plan's start so the first session not done or skipped is next
+  (`data::default_start` again): after a break, nothing is missed and nothing is skipped. It is
+  the only action that moves every date, and only when chosen.
+- **Reschedule** moves one session to a free date in the next two weeks (`Plan::reschedule`);
+  nothing else moves.
+  Sessions between its old and new day are renumbered, and `save_plan_remapped` moves runs and
+  skips to their new numbers in the same transaction.
+- **Start over** records a time in `plan_resets` (only runs started from then count), clears the
+  plan's skips, and starts week 1 again from this week (or next).
+- **Repeat week** inserts a copy of a week (marked `repeat` in the plan JSON) right after it.
+  `save_plan_shifted` (a case of `save_plan_remapped`) moves later runs and skips with them,
+  so finished sessions stay with their weeks. Removing an added week moves them back; runs on
+  its own sessions keep their row and name but leave the plan's progress. Only added weeks can
+  be removed from the plan's page.
+- **Editing a plan**, or importing a new version of one already here, renumbers its sessions;
+  `model::renumbering` pairs each old session with its new one by week (the editor knows where
+  each week came from) and day, and `save_plan_remapped` moves runs and skips to match.
+
+Skips, moves, Skip all and Pick up from today can be undone from Today's Undo bar
+(`screens::Undo`). Backups (`kbbackup/4`) carry each plan's start, skips and last start over in
+`planProgress`, so a restored plan is where it was.
+
 ## The app (`app/src`)
 
 | File | Role |
 |---|---|
-| `main.rs` | App state, the window, the sidebar, keyboard handling, snapshot scenes. |
+| `main.rs` | App state, the window, navigation (the phone's bottom bar, the sidebar or rail on a wider window), keyboard handling, snapshot scenes. |
 | `data.rs` | Where files live (database, assets), the store, cached lists for the screens, moving data from the old app name. |
-| `screens.rs`, `editors.rs` | The screens reached from the sidebar, and the editors for exercises, routines, workouts and plans. |
+| `screens.rs`, `editors.rs` | The screens reached from the navigation, and the editors for exercises, routines, workouts and plans. On a phone, tables become list rows, editors fill the screen and pickers open as bottom sheets. |
 | `active.rs` | A workout being played: session, event log, media, beeps, timers, auto-start. |
-| `player_view.rs` | The player, one column as on a phone: the set view and the rest view. |
+| `player_view.rs` | The player, one column as on a phone: the set view and the rest view, with the buttons that move the session on in a bar pinned to the bottom. A set has three views (`Look`: Video, Classic, No video), picked from the icon in the player's header or with V, and kept as the `player.view` preference. |
 | `talk.rs` | Connects the voice coach to the player: what was heard becomes an event, with confirmation for risky commands. |
 | `voice.rs` | The speech worker thread: TTS, the microphone, voice activity detection, ASR, model downloads. |
 | `phonemes.rs` | Text to phonemes for Piper voices, from a pronunciation dictionary. |
 | `decide.rs` | Runs the command model. |
 | `files.rs` | JSON import and export through the system file dialogs. |
-| `ui.rs`, `icons.rs` | Shared colours, buttons and icons. |
+| `ui.rs`, `icons.rs` | Shared colours, buttons and icons, and the layout widths (`ui::phone()`, `ui::compact()`). |
 
 The UI is [Rune](https://github.com/anomalyco/rune), pinned to one commit in the workspace
 `Cargo.toml` because Rune is pre-release. Move that pin deliberately and run the snapshots

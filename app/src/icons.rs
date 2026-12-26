@@ -51,3 +51,19 @@ pub static EXPAND: Icon = line(
     "kb-expand",
     r#"<path d="M3.5 4L7.5 8L3.5 12 M8 4L12 8L8 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
 );
+
+/// The player's views: the video large, the picture with details, and the clock alone.
+pub static LOOK_VIDEO: Icon = line(
+    "kb-look-video",
+    r#"<path d="M2.5 2.5H13.5V10H2.5Z M2.5 13.2H13.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+);
+
+pub static LOOK_CLASSIC: Icon = line(
+    "kb-look-classic",
+    r#"<path d="M2.5 2.5H7.5V7H2.5Z M10 3.5H13.5 M10 6H12.5 M2.5 10H13.5 M2.5 13H10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+);
+
+pub static LOOK_CLOCK: Icon = line(
+    "kb-look-clock",
+    r#"<circle cx="8" cy="9" r="5" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M8 6.5V9L9.6 10.3 M6 1.8H10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+);

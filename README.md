@@ -5,7 +5,8 @@ your plans, workouts and exercise library, and plays a workout set by set with a
 talks you through it and listens for commands such as "done, twelve reps" or "I need more rest".
 
 - **Native, no web view.** Rust with [Rune](https://github.com/anomalyco/rune), a native GPU UI.
-  macOS first; Android next, which is why the player screen is laid out like a phone.
+  macOS first; Android next. A narrow window shows the phone layout (a bottom bar with Today,
+  Plans, Workouts, Library and History), so the Mac app looks like the Android one.
 - **Local only.** Data lives in SQLite on the device. Speech is made and understood on the device
   (Piper, Supertonic or Kokoro to speak, Parakeet to listen, a small fine-tuned decision model to
   work out what was meant). Nothing is sent to a server.

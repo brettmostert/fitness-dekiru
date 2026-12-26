@@ -29,9 +29,9 @@ models folder (`~/Library/Application Support/app.dekiru/models`). They run with
 |---|---|---|---|
 | Find speech | Silero VAD (`silero_vad.onnx`) | 1 MB | |
 | Speech to text | Parakeet TDT 0.6B v2, int8 (`sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8`) | 482 MB download, 631 MB on disk | English. Fast, and good with numbers. |
-| Text to speech (default) | Piper voices (`vits-piper-en_US-amy-medium` and others) | ~80 MB each | Driven by our own phonemes (below). |
+| Text to speech | Piper voices (`vits-piper-en_US-amy-medium` and others) | ~80 MB each | Driven by our own phonemes (below). Downloaded only when chosen. |
 | Pronunciation | Kokoro lexicons `lexicon-us-en.txt`, `lexicon-gb-en.txt` (from `csukuangfj/kokoro-multi-lang-v1_0` on Hugging Face) | 6 MB each | Downloaded with any Piper voice. |
-| Text to speech | Supertonic 3, int8 | ~130 MB | Downloaded only when chosen. |
+| Text to speech (default) | Supertonic 3, int8: voice 1 | ~130 MB | The voice "Set up voice" downloads, unless another was chosen. |
 | Text to speech | Kokoro multi-lang v1.0, int8 | ~130 MB | Downloaded only when chosen. |
 | Which command was meant | `kb-commands-v1` (fine-tuned Laya, 4-bit) | 174 MB | Built by `tools/commands`. No download yet: see [command-model.md](command-model.md). |
 
@@ -98,6 +98,8 @@ What was heard, and what was done about it, shows in the player's header for a f
 
 ## Logs
 
-`voice.log` (in the app's folder) records model loading, every line said, everything heard (with
-decoding time), each decision with its confidence and time, and audio device events. The last 50
-heard clips are kept in `voice-clips/` for debugging recognition. Both stay on the device.
+`voice.log` (in the app's folder) records model loading, every line said, each decision with its
+confidence and time, and audio device events. What was heard is recorded only with **Keep
+recordings** on in Settings (off by default): then the log has the words, and the last 50 heard
+clips are kept in `voice-clips/` for debugging recognition. Settings can delete them. Both stay on
+the device.

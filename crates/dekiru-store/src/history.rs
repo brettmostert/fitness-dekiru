@@ -60,6 +60,25 @@ pub struct Backup {
     pub plans: Vec<Plan>,
     pub active_plan: Option<String>,
     pub history: History,
+    /// Where each plan stands beyond its finished runs: its dates, skips, and last start over.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plan_progress: Vec<PlanProgress>,
+}
+
+/// A plan's own progress state, kept apart from its runs.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanProgress {
+    pub plan: String,
+    /// The Monday week 1 starts, as days since 1970-01-01.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<i64>,
+    /// When it was last started over (unix ms): only runs from then count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reset_at: Option<i64>,
+    /// Sessions skipped, by number.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped: Vec<u32>,
 }
 
 impl Store {
@@ -144,7 +163,19 @@ impl Store {
         let history = self.export_history(now)?;
         let routines = self.routines()?;
         let stages = self.stages()?;
-        Ok(Backup { format: BACKUP_FORMAT.into(), exported: now, equipment, exercises, routines, stages, workouts, plans, active_plan, history })
+        let mut plan_progress = Vec::new();
+        for p in &infos {
+            let pp = PlanProgress {
+                plan: p.id.clone(),
+                start: self.plan_start(&p.id)?,
+                reset_at: self.plan_reset_at(&p.id)?,
+                skipped: self.skipped_sessions(&p.id)?,
+            };
+            if pp.start.is_some() || pp.reset_at.is_some() || !pp.skipped.is_empty() {
+                plan_progress.push(pp);
+            }
+        }
+        Ok(Backup { format: BACKUP_FORMAT.into(), exported: now, equipment, exercises, routines, stages, workouts, plans, active_plan, history, plan_progress })
     }
 
     pub fn import_backup(&mut self, b: &Backup) -> Result<usize> {
@@ -172,6 +203,18 @@ impl Store {
         if let Some(id) = &b.active_plan {
             self.set_active_plan(id)?;
         }
-        self.import_history(&b.history)
+        let n = self.import_history(&b.history)?;
+        for pp in &b.plan_progress {
+            if let Some(day) = pp.start {
+                self.set_plan_start(&pp.plan, day)?;
+            }
+            if let Some(at) = pp.reset_at {
+                self.reset_plan(&pp.plan, at)?;
+            }
+            for &k in &pp.skipped {
+                self.skip_session(&pp.plan, k, b.exported)?;
+            }
+        }
+        Ok(n)
     }
 }

@@ -29,6 +29,14 @@ pub enum Pick {
     Workout(usize, usize),
     /// A shared routine to add to the workout being edited.
     Routine,
+    /// The stage of the workout being edited (a phone's dropdown).
+    Stage,
+    /// The difficulty of the workout being edited (a phone's dropdown).
+    Difficulty,
+    /// The Workouts screen's stage and difficulty filters (a phone's Filters button).
+    Filters,
+    /// A free day to move one planned session (its number) to.
+    Reschedule(u32),
 }
 
 pub struct ExerciseDraft {
@@ -164,6 +172,11 @@ pub struct WeekDraft {
     pub train: Vec<&'static str>,
     /// The week's own days, rather than the plan's pattern.
     pub custom: bool,
+    /// Added with "Repeat week" on the plan's page; kept as it is saved.
+    pub repeat: bool,
+    /// The week of the saved plan this came from (from 0), so finished and skipped sessions
+    /// follow it when weeks are added, removed or moved; None for a new week.
+    pub from: Option<usize>,
     pub days: Vec<Day>,
 }
 
@@ -263,7 +276,7 @@ pub fn new_plan() -> Editor {
         name: TextEdit::new(""),
         description: TextEdit::new(""),
         notes: TextEdit::new(""),
-        weeks: vec![WeekDraft { focus: TextEdit::new(""), train: pattern.clone(), custom: false, days: Vec::new() }],
+        weeks: vec![WeekDraft { focus: TextEdit::new(""), train: pattern.clone(), custom: false, repeat: false, from: None, days: Vec::new() }],
         pattern,
         alternate: None,
     })
@@ -297,7 +310,14 @@ pub fn edit_plan(p: &Plan) -> Editor {
         let used = day_list(w.days.iter().map(|d| d.day.as_str()));
         let expected = draft.expected(n);
         let train = if used.is_empty() { expected.clone() } else { used };
-        draft.weeks.push(WeekDraft { focus: TextEdit::new(w.focus.clone()), custom: train != expected, train, days: w.days.clone() });
+        draft.weeks.push(WeekDraft {
+            focus: TextEdit::new(w.focus.clone()),
+            custom: train != expected,
+            train,
+            repeat: w.repeat,
+            from: Some(n),
+            days: w.days.clone(),
+        });
     }
     Editor::Plan(draft)
 }
@@ -347,7 +367,14 @@ impl WeekDraft {
     }
 
     fn copy(&self) -> WeekDraft {
-        WeekDraft { focus: TextEdit::new(self.focus.text.clone()), train: self.train.clone(), custom: self.custom, days: self.days.clone() }
+        WeekDraft {
+            focus: TextEdit::new(self.focus.text.clone()),
+            train: self.train.clone(),
+            custom: self.custom,
+            repeat: false,
+            from: None,
+            days: self.days.clone(),
+        }
     }
 }
 
@@ -473,7 +500,8 @@ fn icon(key: impl Into<String>, glyph: &str, a11y: &str) -> El {
         .label(a11y.to_string())
         .help(a11y.to_string())
         .focusable(true)
-        .h(28.0)
+        .h(if ui::phone() { 40.0 } else { 28.0 })
+        .min_w(if ui::phone() { 36.0 } else { 0.0 })
         .px(8.0)
         .gap(4.0)
         .radius(radius::SM)
@@ -495,10 +523,10 @@ fn day_chip(key: String, day: &str, on: bool) -> El {
         .label(day.to_string())
         .checked(on)
         .focusable(true)
-        .size(26.0, 22.0)
+        .size(if ui::phone() { 36.0 } else { 26.0 }, if ui::phone() { 32.0 } else { 22.0 })
         .radius(radius::SM)
         .center()
-        .fill(if on { ui::accent().alpha(0.8) } else { t.control_off.alpha(0.35) })
+        .fill(if on { ui::accent().alpha(0.8) } else { ui::tag_off(0.35) })
         .hover(t.hover)
         .child(text(day[..2].to_string()).font(type_::LABEL).color(if on { rune::Color::WHITE } else { t.text_secondary }))
 }
@@ -510,11 +538,11 @@ pub fn tag(key: String, label: String, on: bool) -> El {
         .label(label.clone())
         .checked(on)
         .focusable(true)
-        .h(26.0)
-        .px(8.0)
-        .radius(13.0)
+        .h(if ui::phone() { 36.0 } else { 26.0 })
+        .px(if ui::phone() { 12.0 } else { 8.0 })
+        .radius(if ui::phone() { 18.0 } else { 13.0 })
         .center()
-        .fill(if on { ui::accent() } else { t.control_off.alpha(0.5) })
+        .fill(if on { ui::accent() } else { ui::tag_off(0.5) })
         .hover(t.hover)
         .child(text(label).font(type_::LABEL).color(if on { rune::Color::WHITE } else { t.text }))
 }
@@ -522,7 +550,7 @@ pub fn tag(key: String, label: String, on: bool) -> El {
 fn field_el(title: &str, edit: &TextEdit, key: String, lens: impl for<'a> Fn(&'a mut State) -> Option<&'a mut TextEdit> + 'static) -> El {
     let t = ui::theme();
     col().key(format!("f-{key}")).gap(4.0).grow(1.0).child(label(title.to_string())).child(
-        el().h(32.0)
+        el().h(if ui::phone() { ui::TOUCH } else { 32.0 })
             .px(10.0)
             .radius(radius::MD)
             .fill(t.bg)
@@ -532,7 +560,41 @@ fn field_el(title: &str, edit: &TextEdit, key: String, lens: impl for<'a> Fn(&'a
     )
 }
 
-fn toolbar(s: &State, title: &str, what: &str, save: impl Fn(&mut State) + 'static, delete: Option<Action>) -> El {
+/// The editor's bar, and what goes at its foot. A wide window has Cancel, Save and Delete in the
+/// bar; a phone has close (✕), the title and Save, as a full-screen dialog does on Android, and
+/// Delete at the foot, out of the way.
+fn toolbar(s: &State, title: &str, what: &str, save: impl Fn(&mut State) + 'static, delete: Option<Action>) -> (El, El) {
+    let t = ui::theme();
+    if ui::phone() {
+        let bar = row()
+            .key("editor-bar")
+            .gap(4.0)
+            .center_y()
+            .child(
+                row()
+                    .key("cancel")
+                    .role("button")
+                    .label("Close without saving")
+                    .help("Close without saving")
+                    .focusable(true)
+                    .size(ui::TOUCH, ui::TOUCH)
+                    .center()
+                    .radius(ui::TOUCH / 2.0)
+                    .hover(t.hover)
+                    .press(t.press)
+                    .child(text("✕").font(ui::H2).color(t.text))
+                    .on_press(|s: &mut State| close(s)),
+            )
+            .child(text(title.to_string()).font(ui::H2).color(t.text).grow(1.0).min_w(0.0).truncate())
+            .child(button("save", "Save", Kind::Primary).h(40.0).on_press(save));
+        let foot = match delete {
+            Some(d) => {
+                row().key("editor-foot").pt(8.0).child(crate::screens::confirm_delete(s, "delete", what, &format!("Delete {what}"), move |s: &mut State| d(s)))
+            }
+            None => el(),
+        };
+        return (bar, foot);
+    }
     let mut r = row()
         .key("editor-bar")
         .gap(8.0)
@@ -543,7 +605,7 @@ fn toolbar(s: &State, title: &str, what: &str, save: impl Fn(&mut State) + 'stat
     if let Some(d) = delete {
         r = r.child(crate::screens::confirm_delete(s, "delete", what, "Delete", move |s: &mut State| d(s)));
     }
-    r
+    (r, el())
 }
 
 fn close(s: &mut State) {
@@ -594,10 +656,11 @@ fn exercise_view(s: &State, x: &ExerciseDraft) -> El {
             Err(e) => s.toast(format!("Can't delete: {e}")),
         }) as Action
     });
+    let (bar, foot) = toolbar(s, if x.id.is_some() { "Edit exercise" } else { "New exercise" }, "this exercise", save_exercise, delete);
     col()
         .key("exercise-editor")
         .gap(16.0)
-        .child(toolbar(s, if x.id.is_some() { "Edit exercise" } else { "New exercise" }, "this exercise", save_exercise, delete))
+        .child(bar)
         .child(
             card()
                 .gap(12.0)
@@ -613,6 +676,7 @@ fn exercise_view(s: &State, x: &ExerciseDraft) -> El {
                 })))
                 .child(muted(media)),
         )
+        .child(foot)
 }
 
 fn save_exercise(s: &mut State) {
@@ -675,11 +739,27 @@ fn workout_view(s: &State, w: &WorkoutDraft) -> El {
             n => format!("Used by {n} workouts: saving changes all of them."),
         }));
     } else {
-        info = info
-            .child(field_el("Name", &w.name, "w-name".into(), |s| wd(s).map(|w| &mut w.name)))
-            .child(field_el("Description (optional)", &w.description, "w-desc".into(), |s| wd(s).map(|w| &mut w.description)))
-            .child(stage_row(s, w))
-            .child(difficulty_row(w));
+        info = info.child(field_el("Name", &w.name, "w-name".into(), |s| wd(s).map(|w| &mut w.name))).child(field_el(
+            "Description (optional)",
+            &w.description,
+            "w-desc".into(),
+            |s| wd(s).map(|w| &mut w.description),
+        ));
+        info = if ui::phone() {
+            // Two dropdowns side by side; what the stage means, under them.
+            let stage = s.data.stage(w.stage.as_deref());
+            info.child(row().gap(10.0).child(dropdown("w-stage", "Stage", stage.map_or("None".into(), |x| x.name.clone()), Pick::Stage)).child(dropdown(
+                "w-difficulty",
+                "Difficulty",
+                w.difficulty.map_or("None".into(), |d| d.label().to_string()),
+                Pick::Difficulty,
+            )))
+            .child(muted(
+                stage.map_or_else(|| "Where this workout sits in a training cycle. Manage stages in Settings.".to_string(), |x| x.description.clone()),
+            ))
+        } else {
+            info.child(stage_row(s, w)).child(difficulty_row(w))
+        };
     }
     let mut list = col().key("items").gap(10.0);
     for (i, item) in w.items.iter().enumerate() {
@@ -688,32 +768,41 @@ fn workout_view(s: &State, w: &WorkoutDraft) -> El {
     if w.items.is_empty() {
         list = list.child(card().child(muted("No steps yet. Add a step, or a set to repeat steps.")));
     }
-    let mut add = row().key("add-row").gap(8.0).child(button("add-step", "+ Add step", Kind::Plain).on_press(|s: &mut State| add_step(s, None))).child(
-        button("add-set", "+ Add set", Kind::Plain).on_press(|s: &mut State| {
-            let routines = s.data.routines.clone();
-            let Some(w) = wd(s) else { return };
-            let i = insert_point(&w.items, &routines);
-            w.items.insert(i, Item::Set { times: 3, steps: Vec::new() });
-            add_step(s, Some(i));
-        }),
-    );
+    let mut add =
+        row().key("add-row").gap(8.0).flex_wrap().child(button("add-step", "+ Add step", Kind::Plain).on_press(|s: &mut State| add_step(s, None))).child(
+            button("add-set", "+ Add set", Kind::Plain).on_press(|s: &mut State| {
+                let routines = s.data.routines.clone();
+                let Some(w) = wd(s) else { return };
+                let i = insert_point(&w.items, &routines);
+                w.items.insert(i, Item::Set { times: 3, steps: Vec::new() });
+                add_step(s, Some(i));
+            }),
+        );
     if !w.routine {
         add = add.child(button("add-routine", "+ Add shared routine", Kind::Plain).on_press(|s: &mut State| {
             s.picker = if s.picker == Some(Pick::Routine) { None } else { Some(Pick::Routine) };
         }));
     }
+    // On a phone an open step is a page of its own, over the workout.
+    if ui::phone()
+        && let Some(f) = &w.form
+    {
+        return step_page(s, f);
+    }
+    let (bar, foot) = toolbar(s, title, if w.routine { "this routine" } else { "this workout" }, save_workout, delete);
     let mut page = col()
         .key("workout-editor")
         .gap(16.0)
-        .child(toolbar(s, title, if w.routine { "this routine" } else { "this workout" }, save_workout, delete))
+        .child(bar)
         .child(info)
-        .child(row().gap(12.0).center_y().child(h2("Steps")).child(muted(summary(s, w))))
+        .child(row().gap(12.0).center_y().flex_wrap().child(h2("Steps")).child(muted(summary(s, w))))
         .child(list)
         .child(add);
-    if s.picker == Some(Pick::Routine) {
+    // On a phone pickers open as a sheet over the editor instead (`picker_sheet`).
+    if s.picker == Some(Pick::Routine) && !ui::phone() {
         page = page.child(routine_picker(s));
     }
-    page
+    page.child(foot)
 }
 
 /// Stage choice, with what the chosen stage means.
@@ -742,7 +831,7 @@ fn stage_row(s: &State, w: &WorkoutDraft) -> El {
 }
 
 fn difficulty_row(w: &WorkoutDraft) -> El {
-    let mut tags = row().gap(6.0).child(tag("df-none".into(), "None".into(), w.difficulty.is_none()).on_press(|s: &mut State| {
+    let mut tags = row().gap(6.0).flex_wrap().child(tag("df-none".into(), "None".into(), w.difficulty.is_none()).on_press(|s: &mut State| {
         if let Some(w) = wd(s) {
             w.difficulty = None;
         }
@@ -828,7 +917,17 @@ fn move_actions(key: String, at: At, n: usize, set_len: Option<usize>) -> El {
     let idx = at.step.unwrap_or(at.item);
     let len = set_len.unwrap_or(n);
     // A fixed width, buttons to the right, so rows line up whether or not Up or Down shows.
-    let mut r = row().w(if ui::compact() { 96.0 } else { 240.0 }).gap(2.0).center_y().child(spacer());
+    let mut r = row()
+        .w(if ui::phone() {
+            116.0
+        } else if ui::compact() {
+            96.0
+        } else {
+            240.0
+        })
+        .gap(2.0)
+        .center_y()
+        .child(spacer());
     let shift = move |up: bool| {
         on_items(move |items| match at.step {
             None => swap(items, at.item, up),
@@ -855,9 +954,10 @@ fn item_view(s: &State, w: &WorkoutDraft, i: usize, item: &Item) -> El {
     match item {
         Item::Step(st) => step_view(s, w, st, at, move_actions(format!("it-{i}"), at, n, None)),
         Item::Set { steps, .. } => {
-            let mut c = col().key(format!("set-{i}")).gap(8.0).padding(12.0).radius(radius::LG).fill(t.card).border(1.0, ui::set_color().alpha(0.7)).child(
+            let pad = if ui::phone() { 8.0 } else { 12.0 };
+            let mut c = col().key(format!("set-{i}")).gap(8.0).padding(pad).radius(radius::LG).fill(t.card).border(1.0, ui::set_color().alpha(0.7)).child(
                 row()
-                    .gap(10.0)
+                    .gap(if ui::phone() { 4.0 } else { 10.0 })
                     .center_y()
                     .child(text("REPEAT").font(type_::LABEL).color(ui::set_color()))
                     .child(repeat_box(w, i))
@@ -882,11 +982,17 @@ fn item_view(s: &State, w: &WorkoutDraft, i: usize, item: &Item) -> El {
             );
             for (j, st) in steps.iter().enumerate() {
                 let sat = At { item: i, step: Some(j) };
-                c = c.child(el().pl(12.0).w_full().child(step_view(s, w, st, sat, move_actions(format!("st-{i}-{j}"), sat, n, Some(steps.len())))));
+                c = c.child(el().pl(if ui::phone() { 0.0 } else { 12.0 }).w_full().child(step_view(
+                    s,
+                    w,
+                    st,
+                    sat,
+                    move_actions(format!("st-{i}-{j}"), sat, n, Some(steps.len())),
+                )));
             }
             c.child(
                 row()
-                    .pl(12.0)
+                    .pl(if ui::phone() { 0.0 } else { 12.0 })
                     .gap(8.0)
                     .child(button(format!("set-add-{i}"), "+ Add step", Kind::Quiet).on_press(move |s: &mut State| add_step(s, Some(i))))
                     .child(button(format!("set-rest-{i}"), "+ Add rest", Kind::Quiet).on_press(on_items(move |items| {
@@ -910,6 +1016,7 @@ fn item_view(s: &State, w: &WorkoutDraft, i: usize, item: &Item) -> El {
                     row()
                         .gap(10.0)
                         .center_y()
+                        .flex_wrap()
                         .child(text("SHARED ROUTINE").font(type_::LABEL).color(t.text_secondary))
                         .child(text(name).font(type_::TITLE).color(t.text))
                         .child(spacer())
@@ -974,24 +1081,50 @@ fn step_view(s: &State, w: &WorkoutDraft, st: &Step, at: At, actions: El) -> El 
         None => "Pick an exercise".into(),
     };
     let what = if st.kind == StepKind::Rest { st.target.text() } else { step_text(st) };
-    let mut body = row()
-        .key(format!("{key}-open"))
-        .role("button")
-        .label(format!("Edit {name}"))
-        .focusable(true)
-        .grow(1.0)
-        .min_w(0.0)
-        .gap(12.0)
-        .py(6.0)
-        .px(8.0)
-        .radius(radius::MD)
-        .center_y()
-        .hover(t.hover)
-        .child(el().w(4.0).h(28.0).radius(2.0).fill(crate::screens::kind_color(st.kind)))
-        .child(text(st.kind.label().to_uppercase()).font(type_::LABEL).color(crate::screens::kind_color(st.kind)).w(78.0))
-        .child(text(name).font(type_::TITLE).color(t.text).w(0.0).grow(2.0).min_w(80.0).truncate())
-        .child(text(what).font(type_::BODY).color(t.text).w(0.0).grow(1.5).min_w(70.0).truncate())
-        .child(text(st.note.clone()).font(type_::BODY).color(t.text_secondary).w(0.0).grow(1.0).min_w(0.0).truncate());
+    let mut body = if ui::phone() {
+        // The colour bar says the kind; the name, then the target and note under it.
+        let under = if st.note.is_empty() { what } else { format!("{what} · {}", st.note) };
+        row()
+            .key(format!("{key}-open"))
+            .role("button")
+            .label(format!("Edit {name}"))
+            .focusable(true)
+            .grow(1.0)
+            .min_w(0.0)
+            .min_h(ui::TOUCH)
+            .gap(10.0)
+            .px(6.0)
+            .radius(radius::MD)
+            .center_y()
+            .hover(t.hover)
+            .child(el().w(4.0).h(32.0).radius(2.0).fill(crate::screens::kind_color(st.kind)))
+            .child(
+                col()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .child(text(name).font(type_::TITLE).color(t.text).truncate())
+                    .child(text(under).font(type_::LABEL).color(t.text_secondary).truncate()),
+            )
+    } else {
+        row()
+            .key(format!("{key}-open"))
+            .role("button")
+            .label(format!("Edit {name}"))
+            .focusable(true)
+            .grow(1.0)
+            .min_w(0.0)
+            .gap(12.0)
+            .py(6.0)
+            .px(8.0)
+            .radius(radius::MD)
+            .center_y()
+            .hover(t.hover)
+            .child(el().w(4.0).h(28.0).radius(2.0).fill(crate::screens::kind_color(st.kind)))
+            .child(text(st.kind.label().to_uppercase()).font(type_::LABEL).color(crate::screens::kind_color(st.kind)).w(78.0))
+            .child(text(name).font(type_::TITLE).color(t.text).w(0.0).grow(2.0).min_w(80.0).truncate())
+            .child(text(what).font(type_::BODY).color(t.text).w(0.0).grow(1.5).min_w(70.0).truncate())
+            .child(text(st.note.clone()).font(type_::BODY).color(t.text_secondary).w(0.0).grow(1.0).min_w(0.0).truncate())
+    };
     let st2 = st.clone();
     body = body.on_press(move |s: &mut State| {
         if let Some(w) = wd(s) {
@@ -999,11 +1132,57 @@ fn step_view(s: &State, w: &WorkoutDraft, st: &Step, at: At, actions: El) -> El 
         }
         s.picker = None;
     });
-    let row_el = row().key(key).w_full().gap(6.0).center_y().child(body).child(actions);
+    let row_el = row().key(key).w_full().gap(if ui::phone() { 2.0 } else { 6.0 }).center_y().child(body).child(actions);
     if at.step.is_none() { card().padding(6.0).child(row_el) } else { row_el }
 }
 
-/// The step form, in the step's place: Step type, Exercise, Target, Weight, Note.
+/// Leaves the step form without keeping its changes; a step just added goes away again.
+fn cancel_form(s: &mut State) {
+    if let Some(w) = wd(s)
+        && let Some(f) = w.form.take()
+        && f.fresh
+    {
+        remove_at(&mut w.items, f.at);
+        w.sync();
+    }
+    s.picker = None;
+}
+
+fn done_form(s: &mut State) {
+    if let Err(e) = apply_form(s) {
+        s.toast(e);
+    }
+}
+
+/// A phone's step page: back (which drops the changes), the title and Done, then the form.
+fn step_page(s: &State, f: &StepForm) -> El {
+    let t = ui::theme();
+    let bar = row()
+        .key("step-bar")
+        .gap(4.0)
+        .center_y()
+        .child(
+            row()
+                .key("f-cancel")
+                .role("button")
+                .label("Back without keeping changes")
+                .help("Back without keeping changes")
+                .focusable(true)
+                .size(ui::TOUCH, ui::TOUCH)
+                .center()
+                .radius(ui::TOUCH / 2.0)
+                .hover(t.hover)
+                .press(t.press)
+                .child(text("‹").font(ui::HERO).color(t.text))
+                .on_press(cancel_form),
+        )
+        .child(text(if f.fresh { "New step" } else { "Edit step" }).font(ui::H2).color(t.text).grow(1.0).min_w(0.0))
+        .child(button("f-done", "Done", Kind::Primary).h(40.0).on_press(done_form));
+    col().key("step-page").gap(16.0).child(bar).child(step_form(s, f, "step-form".into()))
+}
+
+/// The step form, in the step's place (on a phone, its own page): Step type, Exercise, Target,
+/// Weight, Note.
 fn step_form(s: &State, f: &StepForm, key: String) -> El {
     let t = ui::theme();
     let rest = f.kind == StepKind::Rest;
@@ -1011,8 +1190,17 @@ fn step_form(s: &State, f: &StepForm, key: String) -> El {
     let equipped = ex.is_some_and(|e| e.equipment.is_some());
     let section = |title: &str| text(title.to_string()).font(ui::H2).color(t.text);
     let rule = || el().h(1.0).w_full().fill(t.card_border);
+    // A label and its control: side by side, or on a phone the label over the control.
+    let phone = ui::phone();
+    let line = move |name: &str, control: El| {
+        if phone {
+            col().gap(6.0).child(label(name.to_string())).child(control)
+        } else {
+            row().gap(12.0).center_y().child(label(name.to_string()).w(110.0)).child(control)
+        }
+    };
 
-    let mut kinds = row().gap(6.0);
+    let mut kinds = row().gap(6.0).flex_wrap();
     for k in StepKind::ALL {
         kinds = kinds.child(tag(format!("fk-{}", k.label()), k.label().into(), f.kind == k).on_press(move |s: &mut State| {
             if let Some(f) = form(s) {
@@ -1026,38 +1214,44 @@ fn step_form(s: &State, f: &StepForm, key: String) -> El {
             }
         }));
     }
-    let mut c = col()
-        .key(key)
-        .w_full()
-        .gap(12.0)
-        .padding(16.0)
-        .radius(radius::LG)
-        .fill(t.bg)
-        .border(1.0, ui::accent())
-        .child(section("Step"))
-        .child(row().gap(12.0).center_y().child(label("STEP TYPE").w(110.0)).child(kinds));
+    // On a phone it is the page itself, in a plain card, with Done in the page's bar.
+    let mut c = if phone {
+        card().key(key).w_full().gap(12.0).child(line("STEP TYPE", kinds))
+    } else {
+        col()
+            .key(key)
+            .w_full()
+            .gap(12.0)
+            .padding(16.0)
+            .radius(radius::LG)
+            .fill(t.bg)
+            .border(1.0, ui::accent())
+            .child(section("Step"))
+            .child(line("STEP TYPE", kinds))
+    };
 
     if !rest {
         let name = ex.map_or("Pick an exercise".to_string(), |e| e.name.clone());
         let equip = ex.and_then(|e| e.equipment.as_deref()).map(|q| s.data.equipment_name(Some(q))).unwrap_or_else(|| "No equipment".into());
-        c = c.child(rule()).child(section("Exercise")).child(
-            row()
-                .gap(12.0)
-                .center_y()
-                .child(label("TYPE").w(110.0))
-                .child(button("f-exercise", format!("{name} ▾"), if f.exercise.is_none() { Kind::Primary } else { Kind::Plain }).on_press(|s: &mut State| {
-                    s.picker = if s.picker == Some(Pick::Exercise) { None } else { Some(Pick::Exercise) };
-                    s.pick_filter = TextEdit::new("");
-                }))
-                .child(muted(if f.exercise.is_some() { equip } else { String::new() })),
-        );
-        if s.picker == Some(Pick::Exercise) {
+        let pick = button("f-exercise", format!("{name} ▾"), if f.exercise.is_none() { Kind::Primary } else { Kind::Plain }).on_press(|s: &mut State| {
+            s.picker = if s.picker == Some(Pick::Exercise) { None } else { Some(Pick::Exercise) };
+            s.pick_filter = TextEdit::new("");
+        });
+        c = c.child(rule()).child(section("Exercise")).child(line(
+            "TYPE",
+            row().gap(12.0).center_y().flex_wrap().child(if phone { pick.h(ui::TOUCH) } else { pick }).child(muted(if f.exercise.is_some() {
+                equip
+            } else {
+                String::new()
+            })),
+        ));
+        if s.picker == Some(Pick::Exercise) && !phone {
             c = c.child(exercise_picker(s));
         }
     }
 
     // Target
-    let mut types = row().gap(6.0);
+    let mut types = row().gap(6.0).flex_wrap();
     let choices: &[(TargetKind, &str)] =
         if rest { &[(TargetKind::Time, "Time"), (TargetKind::Manual, "Until I'm ready")] } else { &[(TargetKind::Reps, "Reps"), (TargetKind::Time, "Time")] };
     for &(k, name) in choices {
@@ -1071,28 +1265,28 @@ fn step_form(s: &State, f: &StepForm, key: String) -> El {
         TargetKind::Reps => row()
             .gap(8.0)
             .center_y()
+            .flex_wrap()
             .child(small_field(&f.min, "f-min", "Min reps", "8", |s| form(s).map(|f| &mut f.min)))
             .child(muted("to"))
             .child(small_field(&f.max, "f-max", "Max reps", "optional", |s| form(s).map(|f| &mut f.max)))
-            .child(muted("reps · leave max empty for an exact count").grow(1.0).min_w(0.0)),
-        TargetKind::Time => row().gap(8.0).center_y().child(small_field(&f.time, "f-time", "Time", "0:30", |s| form(s).map(|f| &mut f.time))).child(muted(
-            match parse_clock(&f.time.text) {
-                Some(n) if n > 0 => format!("mm:ss · {}", Target::Time { seconds: n }.text()),
-                _ => "mm:ss, such as 00:30 or 01:30".into(),
-            },
-        )),
+            .child(muted("reps · leave max empty for an exact count").grow(1.0).min_w(if phone { 200.0 } else { 0.0 })),
+        TargetKind::Time => {
+            row().gap(8.0).center_y().flex_wrap().child(small_field(&f.time, "f-time", "Time", "0:30", |s| form(s).map(|f| &mut f.time))).child(muted(
+                match parse_clock(&f.time.text) {
+                    Some(n) if n > 0 => format!("mm:ss · {}", Target::Time { seconds: n }.text()),
+                    _ => "mm:ss, such as 00:30 or 01:30".into(),
+                },
+            ))
+        }
         TargetKind::Manual => row().child(muted("The rest lasts until you tap Next.")),
     };
-    c = c
-        .child(rule())
-        .child(section("Target"))
-        .child(row().gap(12.0).center_y().child(label("TARGET TYPE").w(110.0)).child(types))
-        .child(row().gap(12.0).center_y().child(label("TARGET").w(110.0)).child(target));
+    c = c.child(rule()).child(section("Target")).child(line("TARGET TYPE", types)).child(line("TARGET", target));
 
     // Weight, for exercises that use equipment.
     if !rest && equipped {
         let w_types = row()
             .gap(6.0)
+            .flex_wrap()
             .child(tag("fw-none".into(), "Not set".into(), !f.weighted).on_press(|s: &mut State| {
                 if let Some(f) = form(s) {
                     f.weighted = false;
@@ -1103,47 +1297,39 @@ fn step_form(s: &State, f: &StepForm, key: String) -> El {
                     f.weighted = true;
                 }
             }));
-        c = c.child(rule()).child(section("Weight")).child(row().gap(12.0).center_y().child(label("TYPE").w(110.0)).child(w_types));
+        c = c.child(rule()).child(section("Weight")).child(line("TYPE", w_types));
         if f.weighted {
-            c = c.child(
+            c = c.child(line(
+                "TARGET",
                 row()
                     .gap(8.0)
                     .center_y()
-                    .child(label("TARGET").w(110.0))
+                    .flex_wrap()
                     .child(small_field(&f.w_min, "f-wmin", "Weight", "8", |s| form(s).map(|f| &mut f.w_min)))
                     .child(muted("to"))
                     .child(small_field(&f.w_max, "f-wmax", "Max weight", "optional", |s| form(s).map(|f| &mut f.w_max)))
-                    .child(muted("kg · leave max empty for one weight").grow(1.0).min_w(0.0)),
-            );
+                    .child(muted("kg · leave max empty for one weight").grow(1.0).min_w(if phone { 200.0 } else { 0.0 })),
+            ));
         }
     }
 
-    c.child(rule()).child(field_el("Note (optional), such as \"alternate arms\"", &f.note, "f-note".into(), |s| form(s).map(|f| &mut f.note))).child(
+    c = c.child(rule()).child(field_el("Note (optional), such as \"alternate arms\"", &f.note, "f-note".into(), |s| form(s).map(|f| &mut f.note)));
+    if phone {
+        return c;
+    }
+    c.child(
         row()
             .gap(8.0)
             .child(spacer())
-            .child(button("f-cancel", "Cancel", Kind::Plain).on_press(|s: &mut State| {
-                if let Some(w) = wd(s)
-                    && let Some(f) = w.form.take()
-                    && f.fresh
-                {
-                    remove_at(&mut w.items, f.at);
-                    w.sync();
-                }
-                s.picker = None;
-            }))
-            .child(button("f-done", "Done", Kind::Primary).on_press(|s: &mut State| {
-                if let Err(e) = apply_form(s) {
-                    s.toast(e);
-                }
-            })),
+            .child(button("f-cancel", "Cancel", Kind::Plain).on_press(cancel_form))
+            .child(button("f-done", "Done", Kind::Primary).on_press(done_form)),
     )
 }
 
 /// A short number or time box with a placeholder.
 fn small_field(edit: &TextEdit, key: &str, name: &str, hint: &str, lens: impl for<'a> Fn(&'a mut State) -> Option<&'a mut TextEdit> + 'static) -> El {
     let t = ui::theme();
-    el().w(96.0).h(32.0).px(10.0).radius(radius::MD).fill(t.card).border(1.0, t.card_border).center_y().child(
+    el().w(96.0).h(if ui::phone() { ui::TOUCH } else { 32.0 }).px(10.0).radius(radius::MD).fill(t.card).border(1.0, t.card_border).center_y().child(
         text_input(edit, type_::BODY).key(key.to_string()).label(name.to_string()).placeholder(hint, t.text_secondary).color(t.text).w_full().on_edit_opt(lens),
     )
 }
@@ -1171,12 +1357,37 @@ fn apply_form(s: &mut State) -> Result<(), String> {
     Ok(())
 }
 
+/// The list a picker's choices go in: a column of rows on a phone, tags that wrap elsewhere.
+fn pick_list() -> El {
+    if ui::phone() { col() } else { row().gap(6.0).flex_wrap() }
+}
+
+/// One choice in a picker: a full-width row on a phone, a tag elsewhere.
+fn pick_item(key: String, name: String) -> El {
+    if !ui::phone() {
+        return tag(key, name, false);
+    }
+    let t = ui::theme();
+    row()
+        .key(key)
+        .role("button")
+        .label(name.clone())
+        .focusable(true)
+        .w_full()
+        .h(ui::TOUCH)
+        .px(16.0)
+        .center_y()
+        .hover(t.hover)
+        .press(t.press)
+        .child(text(name).font(type_::BODY).color(t.text).truncate())
+}
+
 fn exercise_picker(s: &State) -> El {
     let q = s.pick_filter.text.to_lowercase();
-    let mut list = row().gap(6.0).flex_wrap();
+    let mut list = pick_list();
     for entry in s.data.library.iter().filter(|e| crate::screens::matches(&q, &[&e.exercise.name])) {
         let x = entry.exercise.clone();
-        list = list.child(tag(format!("px-{}", x.id), x.name.clone(), false).on_press(move |s: &mut State| {
+        list = list.child(pick_item(format!("px-{}", x.id), x.name.clone()).on_press(move |s: &mut State| {
             if let Some(f) = form(s) {
                 f.exercise = Some(x.id.clone());
             }
@@ -1189,11 +1400,11 @@ fn exercise_picker(s: &State) -> El {
 
 /// Shared routines to add, warm-ups and cool-downs first.
 fn routine_picker(s: &State) -> El {
-    let mut list = row().gap(6.0).flex_wrap();
+    let mut list = pick_list();
     for r in &s.data.routines {
         let id = r.id.clone();
         let kind = routine_kind(r).map(|k| format!(" · {}", k.label())).unwrap_or_default();
-        list = list.child(tag(format!("pr-{}", r.id), format!("{}{kind}", r.name), false).on_press(move |s: &mut State| {
+        list = list.child(pick_item(format!("pr-{}", r.id), format!("{}{kind}", r.name)).on_press(move |s: &mut State| {
             let routines = s.data.routines.clone();
             if let Some(w) = wd(s) {
                 let item = Item::Routine { routine: id.clone() };
@@ -1255,8 +1466,182 @@ fn save_workout(s: &mut State) {
     }
 }
 
+/// The open picker as a bottom sheet over a phone's editor: a dimmed backdrop that closes it
+/// when tapped, and the sheet, its list scrolling.
+pub fn picker_sheet(s: &State) -> El {
+    let t = ui::theme();
+    // Long lists get a set height to scroll in; short choices take only the room they need.
+    let (content, tall) = match s.picker {
+        Some(Pick::Exercise) => (exercise_picker(s), true),
+        Some(Pick::Routine) => (routine_picker(s), true),
+        Some(Pick::Workout(wi, di)) => (workout_picker(s, wi, di), true),
+        Some(Pick::Stage) => (stage_choices(s), false),
+        Some(Pick::Difficulty) => (difficulty_choices(s), false),
+        Some(Pick::Filters) => (crate::screens::filters_sheet(s), false),
+        Some(Pick::Reschedule(n)) => (crate::screens::reschedule_choices(s, n), false),
+        None => return el(),
+    };
+    let close = |s: &mut State| {
+        s.picker = None;
+        s.pick_filter = TextEdit::new("");
+    };
+    let mut sheet = col()
+        .key("sheet")
+        .role("dialog")
+        .w_full()
+        .fill(t.card)
+        .radius(20.0)
+        .pt(8.0)
+        .pb(16.0)
+        .child(row().w_full().center().pb(4.0).child(el().w(36.0).h(4.0).radius(2.0).fill(t.text_secondary.alpha(0.5))));
+    sheet = if tall { sheet.h_frac(0.7).child(content.min_h(0.0).grow(1.0)) } else { sheet.child(content) };
+    col()
+        .key("sheet-layer")
+        .absolute(0.0, 0.0)
+        .w_full()
+        .h_full()
+        .child(el().key("sheet-scrim").w_full().grow(1.0).min_h(80.0).fill(rune::Color::BLACK.alpha(0.55)).on_press(close))
+        .child(sheet)
+}
+
+/// One row of a choice sheet: key, name, whether it is the one chosen, and what choosing it does.
+pub type Choice = (String, String, bool, Box<dyn Fn(&mut State)>);
+
+/// A short list of choices in a sheet: its title, then one row each, the chosen one ticked.
+pub fn choice_sheet(title: &str, rows: Vec<Choice>) -> El {
+    let t = ui::theme();
+    let mut c = col().key("choices").w_full().child(text(title.to_string()).font(ui::H2).color(t.text).px(20.0).pb(6.0));
+    for (key, name, on, f) in rows {
+        c = c.child(
+            row()
+                .key(key)
+                .role("radio")
+                .label(name.clone())
+                .checked(on)
+                .focusable(true)
+                .w_full()
+                .h(52.0)
+                .px(20.0)
+                .center_y()
+                .hover(t.hover)
+                .press(t.press)
+                .child(text(name).font(type_::BODY).color(t.text).grow(1.0).min_w(0.0).truncate())
+                .child(if on { text("✓").font(ui::H2).color(ui::accent()) } else { el() })
+                .on_press(move |s: &mut State| {
+                    f(s);
+                    s.picker = None;
+                }),
+        );
+    }
+    c
+}
+
+fn stage_choices(s: &State) -> El {
+    let Some(Editor::Workout(w)) = &s.editor else { return el() };
+    let mut rows: Vec<Choice> = vec![(
+        "st-none".into(),
+        "None".into(),
+        w.stage.is_none(),
+        Box::new(|s: &mut State| {
+            if let Some(w) = wd(s) {
+                w.stage = None;
+            }
+        }),
+    )];
+    for st in &s.data.stages {
+        let id = st.id.clone();
+        rows.push((
+            format!("st-{}", st.id),
+            st.name.clone(),
+            w.stage.as_deref() == Some(&st.id),
+            Box::new(move |s: &mut State| {
+                if let Some(w) = wd(s) {
+                    w.stage = Some(id.clone());
+                }
+            }),
+        ));
+    }
+    choice_sheet("Stage", rows)
+}
+
+fn difficulty_choices(s: &State) -> El {
+    let Some(Editor::Workout(w)) = &s.editor else { return el() };
+    let mut rows: Vec<Choice> = vec![(
+        "df-none".into(),
+        "None".into(),
+        w.difficulty.is_none(),
+        Box::new(|s: &mut State| {
+            if let Some(w) = wd(s) {
+                w.difficulty = None;
+            }
+        }),
+    )];
+    for d in Difficulty::ALL {
+        rows.push((
+            format!("df-{}", d.label()),
+            d.label().into(),
+            w.difficulty == Some(d),
+            Box::new(move |s: &mut State| {
+                if let Some(w) = wd(s) {
+                    w.difficulty = Some(d);
+                }
+            }),
+        ));
+    }
+    choice_sheet("Difficulty", rows)
+}
+
+/// A dropdown, as a phone shows a choice: its label, and a field showing the value that opens
+/// a sheet of choices.
+fn dropdown(key: &str, title: &str, value: String, pick: Pick) -> El {
+    let t = ui::theme();
+    col().key(format!("dd-{key}")).gap(4.0).grow(1.0).w(0.0).min_w(0.0).child(label(title.to_string())).child(
+        row()
+            .key(key.to_string())
+            .role("button")
+            .label(format!("{title}: {value}"))
+            .focusable(true)
+            .h(ui::TOUCH)
+            .px(12.0)
+            .gap(6.0)
+            .radius(radius::MD)
+            .fill(t.bg)
+            .border(1.0, t.card_border)
+            .center_y()
+            .hover(t.hover)
+            .child(text(value).font(type_::BODY).color(t.text).grow(1.0).min_w(0.0).truncate())
+            .child(text("▾").font(type_::BODY).color(t.text_secondary))
+            .on_press(move |s: &mut State| s.picker = Some(pick)),
+    )
+}
+
 fn picker_frame(s: &State, title: &str, list: El) -> El {
     let t = ui::theme();
+    if ui::phone() {
+        // Inside `picker_sheet`: a title and close, the filter, then the choices, scrolling.
+        return col()
+            .key("picker")
+            .w_full()
+            .gap(8.0)
+            .child(row().gap(8.0).px(16.0).center_y().child(text(title.to_string()).font(ui::H2).color(t.text).grow(1.0).min_w(0.0).truncate()).child(
+                button("pick-close", "Close", Kind::Quiet).h(40.0).on_press(|s: &mut State| {
+                    s.picker = None;
+                    s.pick_filter = TextEdit::new("");
+                }),
+            ))
+            .child(
+                el().mx(16.0).h(ui::TOUCH).px(12.0).radius(radius::MD).fill(t.bg).border(1.0, t.card_border).center_y().child(
+                    text_input(&s.pick_filter, type_::BODY)
+                        .key("pick-filter")
+                        .label("Filter")
+                        .placeholder("Filter", t.text_secondary)
+                        .color(t.text)
+                        .w_full()
+                        .on_edit(|s: &mut State| &mut s.pick_filter),
+                ),
+            )
+            .child(col().key("pick-scroll").w_full().grow(1.0).min_h(0.0).scroll(rune::ScrollSpec::default()).child(list));
+    }
     col()
         .key("picker")
         .w_full()
@@ -1281,14 +1666,22 @@ fn picker_frame(s: &State, title: &str, list: El) -> El {
 
 /// A row of day toggles for a pattern; `f` gets the plan and the day index.
 fn day_row(key: &str, title: &str, on: &[&'static str], f: fn(&mut PlanDraft, &'static str)) -> El {
-    let mut r = row().key(key.to_string()).gap(6.0).center_y().child(label(title.to_string()).w(170.0));
+    let phone = ui::phone();
+    let mut tags = row().gap(if phone { 4.0 } else { 6.0 }).center_y().flex_wrap();
     for d in DAYS {
-        r = r.child(tag(format!("{key}-{d}"), d.to_string(), on.contains(&d)).on_press(on_plan(move |p| {
+        let mut t = tag(format!("{key}-{d}"), if phone { d[..2].to_string() } else { d.to_string() }, on.contains(&d)).label(d.to_string());
+        if phone {
+            t = t.w(42.0).px(0.0);
+        }
+        tags = tags.child(t.on_press(on_plan(move |p| {
             f(p, d);
             p.apply_pattern();
         })));
     }
-    r
+    if phone {
+        return col().key(key.to_string()).gap(6.0).child(label(title.to_string())).child(tags);
+    }
+    row().key(key.to_string()).gap(6.0).center_y().child(label(title.to_string()).w(170.0)).child(tags)
 }
 
 fn toggle_in(list: &mut Vec<&'static str>, d: &'static str) {
@@ -1321,7 +1714,8 @@ fn plan_view(s: &State, p: &PlanDraft) -> El {
             row()
                 .gap(10.0)
                 .center_y()
-                .child(el().w(170.0))
+                .flex_wrap()
+                .child(el().w(if ui::phone() { 0.0 } else { 170.0 }))
                 .child(tag("alt".into(), if alternating { "☑ Alternate weeks".into() } else { "☐ Alternate weeks".into() }, alternating).on_press(on_plan(
                     |p| {
                         p.alternate = match p.alternate {
@@ -1342,10 +1736,11 @@ fn plan_view(s: &State, p: &PlanDraft) -> El {
     }
     days = days.child(muted("Weeks follow these days. Change a week's own days with the day letters under its focus."));
     let sessions: usize = p.weeks.iter().map(|w| w.days.iter().filter(|d| w.train.contains(&d.day.as_str())).count()).sum();
+    let (bar, foot) = toolbar(s, if p.id.is_some() { "Edit plan" } else { "New plan" }, "this plan", save_plan, delete);
     col()
         .key("plan-editor")
         .gap(16.0)
-        .child(toolbar(s, if p.id.is_some() { "Edit plan" } else { "New plan" }, "this plan", save_plan, delete))
+        .child(bar)
         .child(
             card()
                 .gap(12.0)
@@ -1354,14 +1749,13 @@ fn plan_view(s: &State, p: &PlanDraft) -> El {
                 .child(field_el("Notes (such as when to step up a bell)", &p.notes, "p-notes".into(), |s| pd(s).map(|p| &mut p.notes))),
         )
         .child(days)
-        .child(
-            row()
-                .gap(12.0)
-                .center_y()
-                .child(h2("Weeks"))
-                .child(muted(format!("{} weeks · {sessions} sessions. Click a day to pick its workout.", p.weeks.len()))),
-        )
+        .child(row().gap(12.0).center_y().flex_wrap().child(h2("Weeks")).child(muted(format!(
+            "{} weeks · {sessions} sessions. {} a day to pick its workout.",
+            p.weeks.len(),
+            if ui::phone() { "Tap" } else { "Click" }
+        ))))
         .child(plan_grid(s, p))
+        .child(foot)
 }
 
 fn plan_grid(s: &State, p: &PlanDraft) -> El {
@@ -1371,7 +1765,11 @@ fn plan_grid(s: &State, p: &PlanDraft) -> El {
     for d in &cols {
         head = head.child(label(d.to_uppercase()).grow(1.0).min_w(0.0));
     }
-    let mut grid = col().key("grid").radius(radius::LG).fill(t.card).border(1.0, t.card_border).child(head);
+    let phone = ui::phone();
+    let mut grid = col().key("grid").radius(radius::LG).fill(t.card).border(1.0, t.card_border);
+    if !phone {
+        grid = grid.child(head);
+    }
     let n = p.weeks.len();
     for (wi, w) in p.weeks.iter().enumerate() {
         let mut mini = row().gap(3.0).center_y();
@@ -1386,8 +1784,9 @@ fn plan_grid(s: &State, p: &PlanDraft) -> El {
                 wk.train = days;
             })));
         }
-        let mut cells = row().gap(8.0).center_y().child(text(format!("{}", wi + 1)).font(type_::TITLE).color(t.text).w(52.0)).child(
-            el().w(220.0).h(32.0).px(8.0).radius(radius::MD).fill(t.bg).border(1.0, t.card_border).center_y().child(
+        let focus_w = if phone { 0.0 } else { 220.0 };
+        let focus_box =
+            el().w(focus_w).h(if phone { ui::TOUCH } else { 32.0 }).px(8.0).radius(radius::MD).fill(t.bg).border(1.0, t.card_border).center_y().child(
                 text_input(&w.focus, type_::BODY)
                     .key(format!("focus-{wi}"))
                     .label(format!("Week {} focus", wi + 1))
@@ -1395,11 +1794,21 @@ fn plan_grid(s: &State, p: &PlanDraft) -> El {
                     .color(t.text)
                     .w_full()
                     .on_edit_opt(move |s| pd(s).and_then(|p| p.weeks.get_mut(wi)).map(|w| &mut w.focus)),
-            ),
-        );
+            );
+        let number =
+            text(if phone { format!("Week {}", wi + 1) } else { format!("{}", wi + 1) }).font(type_::TITLE).color(t.text).w(if phone { 64.0 } else { 52.0 });
+        // A phone gives the focus its own line, with the week number; the day cells go under it.
+        let mut top = el();
+        let mut cells = if phone {
+            top = row().gap(8.0).center_y().child(number).child(focus_box.grow(1.0).min_w(0.0));
+            row().gap(6.0).center_y()
+        } else {
+            row().gap(8.0).center_y().child(number).child(focus_box)
+        };
         for d in &cols {
             if !w.train.contains(d) {
-                cells = cells.child(el().grow(1.0).min_w(0.0).h(36.0).center_y().px(8.0).child(ui::cell_dim("Off")));
+                let off = el().grow(1.0).min_w(0.0).h(36.0).center_y().px(8.0).child(ui::cell_dim("Off"));
+                cells = cells.child(if phone { off.w(0.0) } else { off });
                 continue;
             }
             let di = DAYS.iter().position(|x| x == d).unwrap_or(0);
@@ -1414,6 +1823,7 @@ fn plan_grid(s: &State, p: &PlanDraft) -> El {
                 )
                 .label(format!("Week {} {d}", wi + 1))
                 .px(8.0)
+                .h(if phone { ui::TOUCH } else { 36.0 })
                 .grow(1.0)
                 .min_w(0.0)
                 .on_press(move |s: &mut State| {
@@ -1426,7 +1836,8 @@ fn plan_grid(s: &State, p: &PlanDraft) -> El {
         let mut actions = row()
             .gap(4.0)
             .center_y()
-            .child(el().w(52.0))
+            .flex_wrap()
+            .child(el().w(if phone { 0.0 } else { 52.0 }))
             .child(mini)
             .child(if w.custom {
                 row().gap(4.0).center_y().child(label("Own days")).child(icon(format!("reset-{wi}"), "↺", "Back to the plan's days").on_press(on_plan(
@@ -1460,9 +1871,12 @@ fn plan_grid(s: &State, p: &PlanDraft) -> El {
             p.weeks.remove(wi);
             p.apply_pattern();
         })));
-        grid = grid.child(el().h(1.0).w_full().fill(t.card_border)).child(col().key(format!("wk-{wi}")).gap(6.0).px(12.0).py(8.0).child(cells).child(actions));
+        grid = grid
+            .child(el().h(1.0).w_full().fill(t.card_border))
+            .child(col().key(format!("wk-{wi}")).gap(6.0).px(12.0).py(8.0).child(top).child(cells).child(actions));
         if let Some(Pick::Workout(pw, di)) = s.picker
             && pw == wi
+            && !phone
         {
             grid = grid.child(el().w_full().px(12.0).py(8.0).child(workout_picker(s, wi, di)));
         }
@@ -1470,7 +1884,7 @@ fn plan_grid(s: &State, p: &PlanDraft) -> El {
     grid.child(el().h(1.0).w_full().fill(t.card_border)).child(row().px(12.0).py(8.0).gap(8.0).child(button("add-week", "+ Add week", Kind::Quiet).on_press(
         on_plan(|p| {
             let train = p.expected(p.weeks.len());
-            p.weeks.push(WeekDraft { focus: TextEdit::new(""), train, custom: false, days: Vec::new() });
+            p.weeks.push(WeekDraft { focus: TextEdit::new(""), train, custom: false, repeat: false, from: None, days: Vec::new() });
         }),
     )))
 }
@@ -1491,29 +1905,31 @@ fn workout_picker(s: &State, wi: usize, di: usize) -> El {
             s.pick_filter = TextEdit::new("");
         }
     };
-    let mut list = col().gap(6.0).child(row().child(tag("pw-rest".into(), "Rest day".into(), false).on_press(set(None))));
-    let mut r = row().key("pw-list").gap(6.0).flex_wrap();
+    let mut list = col().gap(6.0).child(row().child(pick_item("pw-rest".into(), "Rest day".into()).on_press(set(None))));
+    let mut r = pick_list().key("pw-list");
     let mut any = false;
     for w in s.data.workouts.iter().filter(|w| crate::screens::matches(&q, &[&w.name])) {
         any = true;
-        r = r.child(tag(format!("pw-{}", w.id), w.name.clone(), false).on_press(set(Some(w.id.clone()))));
+        r = r.child(pick_item(format!("pw-{}", w.id), w.name.clone()).on_press(set(Some(w.id.clone()))));
     }
     list = list.child(if any { r } else { muted("No workouts match.") });
     picker_frame(s, &format!("Week {} {}", wi + 1, DAYS[di]), list)
 }
 
-fn save_plan(s: &mut State) {
+pub(crate) fn save_plan(s: &mut State) {
     let Some(p) = pd(s) else { return };
     let name = p.name.text.trim().to_string();
     if name.is_empty() {
         return s.toast("Give the plan a name");
     }
     let open: usize = p.weeks.iter().map(|w| w.train.iter().filter(|d| !w.days.iter().any(|x| x.day == **d)).count()).sum();
+    let origins: Vec<Option<usize>> = p.weeks.iter().map(|w| w.from).collect();
     let weeks: Vec<PlanWeek> = p
         .weeks
         .iter()
         .map(|w| PlanWeek {
             focus: w.focus.text.trim().to_string(),
+            repeat: w.repeat,
             days: w.days.iter().filter(|d| w.train.contains(&d.day.as_str()) && !d.workout.is_empty()).cloned().collect(),
         })
         .collect();
@@ -1548,7 +1964,16 @@ fn save_plan(s: &mut State) {
     if plan.sessions().is_empty() {
         return s.toast("Pick a workout for at least one day");
     }
-    match s.data.store.import_plan(&plan) {
+    // An edit of a saved plan: finished and skipped sessions follow their weeks and days.
+    let saved = match s.data.all_plans.iter().find(|x| x.id == plan.id) {
+        Some(old) => {
+            let map = dekiru_core::model::renumbering(old, &plan, |w| origins.iter().position(|o| *o == Some(w)));
+            s.data.store.save_plan_remapped(&plan, |n| map.iter().find(|(o, _)| *o == n).and_then(|(_, to)| *to))
+        }
+        None => s.data.store.import_plan(&plan),
+    };
+    s.undo = None;
+    match saved {
         Ok(()) => {
             s.data.refresh();
             close(s);

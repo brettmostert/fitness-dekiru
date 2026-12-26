@@ -336,6 +336,7 @@ dependencies = [
  "bzip2 0.4.4",
  "dekiru-core",
  "dekiru-store",
+ "libc",
  "ort",
  "ort-sys",
  "rune",
