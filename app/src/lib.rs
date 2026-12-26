@@ -270,6 +270,9 @@ fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     // The screen stays on through a workout: the clock and cues must not stop when it sleeps.
     tx.set_keep_awake(s.active.is_some());
     KEEP_AWAKE.store(s.active.is_some(), std::sync::atomic::Ordering::Relaxed);
+    // The system's own chrome (Android's status and gesture bar icons, the Mac title bar) matches
+    // the app's theme, not only the system's.
+    tx.set_color_scheme(s.appearance.scheme());
     // A new day: Today, missed sessions and the plan's marks move on, even with nothing touched.
     let today = data::today();
     if today != s.day {

@@ -84,6 +84,15 @@ impl Appearance {
         let key = std::env::var("DEKIRU_THEME").ok().or_else(|| store.pref("theme"));
         Appearance::ALL.into_iter().find(|a| Some(a.key()) == key.as_deref()).unwrap_or(Appearance::System)
     }
+    /// For the system's chrome around the app.
+    pub fn scheme(self) -> rune::ColorScheme {
+        match self {
+            Appearance::System => rune::ColorScheme::System,
+            Appearance::Dark => rune::ColorScheme::Dark,
+            Appearance::Light => rune::ColorScheme::Light,
+        }
+    }
+
     pub fn dark(self, system_dark: bool) -> bool {
         match self {
             Appearance::System => system_dark,
