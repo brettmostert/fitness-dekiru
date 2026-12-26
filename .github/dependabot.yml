@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      cargo-minor:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned on purpose: the command model runtime is tied to this release candidate.
+      - dependency-name: ort
+      - dependency-name: ort-sys
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  # The command model's training environment. Updates are for security only: the pinned versions
+  # are what the shipped model was trained with.
+  - package-ecosystem: pip
+    directory: /tools/commands
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0

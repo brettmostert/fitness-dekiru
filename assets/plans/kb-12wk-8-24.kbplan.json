@@ -1,0 +1,4096 @@
+{
+  "format": "kbplan/5",
+  "id": "kb-12wk-8-24",
+  "name": "3-Month Kettlebell Workout Plan",
+  "description": "Total-body strength and fat loss. 3 sessions a week, 8 kg to 24 kg.",
+  "notes": "Step up to the next bell when every set reaches the top of the rep range with 1–2 reps still in reserve.",
+  "routines": [
+    {
+      "id": "standard-warm-up",
+      "name": "Standard warm-up",
+      "items": [
+        {
+          "type": "set",
+          "times": 1,
+          "steps": [
+            {
+              "kind": "warmup",
+              "exercise": "cat-cow",
+              "target": {
+                "type": "reps",
+                "min": 8
+              }
+            },
+            {
+              "kind": "warmup",
+              "exercise": "hip-hinge",
+              "target": {
+                "type": "reps",
+                "min": 10
+              }
+            },
+            {
+              "kind": "warmup",
+              "exercise": "bodyweight-squat",
+              "target": {
+                "type": "reps",
+                "min": 8
+              }
+            },
+            {
+              "kind": "warmup",
+              "exercise": "arm-circles",
+              "target": {
+                "type": "time",
+                "seconds": 30
+              }
+            },
+            {
+              "kind": "warmup",
+              "exercise": "glute-bridge",
+              "target": {
+                "type": "reps",
+                "min": 10
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "standard-cool-down",
+      "name": "Standard cool-down",
+      "items": [
+        {
+          "type": "set",
+          "times": 1,
+          "steps": [
+            {
+              "kind": "cooldown",
+              "exercise": "worlds-greatest-stretch",
+              "target": {
+                "type": "time",
+                "seconds": 30
+              }
+            },
+            {
+              "kind": "cooldown",
+              "exercise": "hamstring-stretch",
+              "target": {
+                "type": "time",
+                "seconds": 30
+              }
+            },
+            {
+              "kind": "cooldown",
+              "exercise": "chest-opener",
+              "target": {
+                "type": "time",
+                "seconds": 30
+              }
+            },
+            {
+              "kind": "cooldown",
+              "exercise": "childs-pose",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "foundation",
+      "name": "Foundation",
+      "description": "Learn the basic moves on a light bell. Technique over effort."
+    },
+    {
+      "id": "base",
+      "name": "Base",
+      "description": "First full workouts: 3 sets of moderate reps to build the habit."
+    },
+    {
+      "id": "build",
+      "name": "Build",
+      "description": "More exercises and reps on the same bells: more total work."
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "description": "The most sets of the plan, 4 per exercise, on a heavier bell."
+    },
+    {
+      "id": "deload",
+      "name": "Deload",
+      "description": "A lighter week with fewer sets, to recover before the heavy block."
+    },
+    {
+      "id": "heavy",
+      "name": "Heavy",
+      "description": "Heavier bells at 8–12 reps: the strength focus starts."
+    },
+    {
+      "id": "peak",
+      "name": "Peak",
+      "description": "The heaviest bells of the plan, holding good form at 8–10 reps."
+    }
+  ],
+  "workouts": [
+    {
+      "id": "basics-a-1",
+      "name": "Basics A 1",
+      "stage": "foundation",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "basics-a-2",
+      "name": "Basics A 2",
+      "stage": "foundation",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "basics-b-1",
+      "name": "Basics B 1",
+      "stage": "foundation",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "basics-b-2",
+      "name": "Basics B 2",
+      "stage": "foundation",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 6,
+                "max": 8
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "squat-press-1",
+      "name": "Squat & Press 1",
+      "stage": "base",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "squat-press-2",
+      "name": "Squat & Press 2",
+      "stage": "build",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 12,
+                "max": 15
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "squat-press-3",
+      "name": "Squat & Press 3",
+      "stage": "volume",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 12,
+                "max": 15
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "squat-press-4",
+      "name": "Squat & Press 4",
+      "stage": "heavy",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 12,
+                "max": 15
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "squat-press-5",
+      "name": "Squat & Press 5",
+      "stage": "peak",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 20,
+                "max": 24
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-overhead-1",
+      "name": "Hinge & Overhead 1",
+      "stage": "base",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 8
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-overhead-2",
+      "name": "Hinge & Overhead 2",
+      "stage": "build",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-overhead-3",
+      "name": "Hinge & Overhead 3",
+      "stage": "volume",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-overhead-4",
+      "name": "Hinge & Overhead 4",
+      "stage": "heavy",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-overhead-5",
+      "name": "Hinge & Overhead 5",
+      "stage": "peak",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 20,
+                "max": 24
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "total-body-a",
+      "name": "Total Body A",
+      "stage": "base",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 6,
+                "max": 8
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "circuit-a-1",
+      "name": "Circuit A 1",
+      "stage": "build",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "curl-to-press",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 8
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 90
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "circuit-a-2",
+      "name": "Circuit A 2",
+      "stage": "volume",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 5,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "curl-to-press",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 8
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 90
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "circuit-a-3",
+      "name": "Circuit A 3",
+      "stage": "heavy",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 5,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "curl-to-press",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 90
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "circuit-a-4",
+      "name": "Circuit A 4",
+      "stage": "peak",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 5,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "curl-to-press",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 90
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "swing-squat-1",
+      "name": "Swing & Squat 1",
+      "stage": "base",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-press-2",
+      "name": "Hinge & Press 2",
+      "stage": "build",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-press-3",
+      "name": "Hinge & Press 3",
+      "stage": "deload",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-press-4",
+      "name": "Hinge & Press 4",
+      "stage": "heavy",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-press-5",
+      "name": "Hinge & Press 5",
+      "stage": "peak",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 20,
+                "max": 24
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "overhead-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "hinge-press-1",
+      "name": "Hinge & Press 1",
+      "stage": "base",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "curl-to-press",
+              "target": {
+                "type": "reps",
+                "min": 8
+              },
+              "weight": {
+                "min": 8
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "swing-squat-2",
+      "name": "Swing & Squat 2",
+      "stage": "build",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 15
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "curl-to-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "swing-squat-3",
+      "name": "Swing & Squat 3",
+      "stage": "deload",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 15
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "curl-to-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–75 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "swing-squat-4",
+      "name": "Swing & Squat 4",
+      "stage": "heavy",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 12,
+                "max": 15
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "curl-to-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "swing-squat-5",
+      "name": "Swing & Squat 5",
+      "stage": "peak",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 20,
+                "max": 24
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16,
+                "max": 20
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "curl-to-press",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 10
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "reps",
+                "min": 8,
+                "max": 12
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              },
+              "note": "60–90 s"
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "total-body-b",
+      "name": "Total Body B",
+      "stage": "base",
+      "difficulty": "beginner",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "deadlift",
+              "target": {
+                "type": "reps",
+                "min": 10,
+                "max": 12
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "reps",
+                "min": 10
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 60
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "circuit-b-1",
+      "name": "Circuit B 1",
+      "stage": "build",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 4,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 90
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "circuit-b-2",
+      "name": "Circuit B 2",
+      "stage": "deload",
+      "difficulty": "intermediate",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 3,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 8,
+                "max": 12
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 20
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "time",
+                "seconds": 40
+              },
+              "weight": {
+                "min": 12
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 90
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "circuit-b-3",
+      "name": "Circuit B 3",
+      "stage": "heavy",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 5,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 90
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    },
+    {
+      "id": "circuit-b-4",
+      "name": "Circuit B 4",
+      "stage": "peak",
+      "difficulty": "advanced",
+      "items": [
+        {
+          "type": "routine",
+          "routine": "standard-warm-up"
+        },
+        {
+          "type": "set",
+          "times": 5,
+          "steps": [
+            {
+              "kind": "exercise",
+              "exercise": "goblet-squat",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "floor-press",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "single-arm-row",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 12,
+                "max": 16
+              },
+              "note": "Alternate arms"
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 15
+              }
+            },
+            {
+              "kind": "exercise",
+              "exercise": "two-hand-swing",
+              "target": {
+                "type": "time",
+                "seconds": 45
+              },
+              "weight": {
+                "min": 16
+              }
+            },
+            {
+              "kind": "rest",
+              "target": {
+                "type": "time",
+                "seconds": 90
+              }
+            }
+          ]
+        },
+        {
+          "type": "routine",
+          "routine": "standard-cool-down"
+        }
+      ]
+    }
+  ],
+  "trainingDays": [
+    "Mon",
+    "Wed",
+    "Fri"
+  ],
+  "weeks": [
+    {
+      "focus": "Basics: Learn 4 basic moves",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "basics-a-1"
+        },
+        {
+          "day": "Wed",
+          "workout": "basics-a-2"
+        },
+        {
+          "day": "Fri",
+          "workout": "basics-a-1"
+        }
+      ]
+    },
+    {
+      "focus": "Basics: Add Overhead Press",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "basics-b-1"
+        },
+        {
+          "day": "Wed",
+          "workout": "basics-b-2"
+        },
+        {
+          "day": "Fri",
+          "workout": "basics-b-1"
+        }
+      ]
+    },
+    {
+      "focus": "Red: Build core volume",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "squat-press-1"
+        },
+        {
+          "day": "Wed",
+          "workout": "hinge-overhead-1"
+        },
+        {
+          "day": "Fri",
+          "workout": "total-body-a"
+        }
+      ]
+    },
+    {
+      "focus": "Blue: Add Swings & Curl to Press",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "swing-squat-1"
+        },
+        {
+          "day": "Wed",
+          "workout": "hinge-press-1"
+        },
+        {
+          "day": "Fri",
+          "workout": "total-body-b"
+        }
+      ]
+    },
+    {
+      "focus": "Red: Intro Timed Circuit",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "squat-press-2"
+        },
+        {
+          "day": "Wed",
+          "workout": "hinge-overhead-2"
+        },
+        {
+          "day": "Fri",
+          "workout": "circuit-a-1"
+        }
+      ]
+    },
+    {
+      "focus": "Blue: Step up to 16 kg if ready",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "hinge-press-2"
+        },
+        {
+          "day": "Wed",
+          "workout": "swing-squat-2"
+        },
+        {
+          "day": "Fri",
+          "workout": "circuit-b-1"
+        }
+      ]
+    },
+    {
+      "focus": "Red: Add 5th circuit round",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "squat-press-3"
+        },
+        {
+          "day": "Wed",
+          "workout": "hinge-overhead-3"
+        },
+        {
+          "day": "Fri",
+          "workout": "circuit-a-2"
+        }
+      ]
+    },
+    {
+      "focus": "Blue: Lighter week",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "hinge-press-3"
+        },
+        {
+          "day": "Wed",
+          "workout": "swing-squat-3"
+        },
+        {
+          "day": "Fri",
+          "workout": "circuit-b-2"
+        }
+      ]
+    },
+    {
+      "focus": "Red: 4 sets; 45s/15s circuit",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "squat-press-4"
+        },
+        {
+          "day": "Wed",
+          "workout": "hinge-overhead-4"
+        },
+        {
+          "day": "Fri",
+          "workout": "circuit-a-3"
+        }
+      ]
+    },
+    {
+      "focus": "Blue: 20 kg on the big lifts if ready",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "hinge-press-4"
+        },
+        {
+          "day": "Wed",
+          "workout": "swing-squat-4"
+        },
+        {
+          "day": "Fri",
+          "workout": "circuit-b-3"
+        }
+      ]
+    },
+    {
+      "focus": "Red: Test 24 kg Deadlift & Swing",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "squat-press-5"
+        },
+        {
+          "day": "Wed",
+          "workout": "hinge-overhead-5"
+        },
+        {
+          "day": "Fri",
+          "workout": "circuit-a-4"
+        }
+      ]
+    },
+    {
+      "focus": "Blue: Peak strength & density",
+      "days": [
+        {
+          "day": "Mon",
+          "workout": "hinge-press-5"
+        },
+        {
+          "day": "Wed",
+          "workout": "swing-squat-5"
+        },
+        {
+          "day": "Fri",
+          "workout": "circuit-b-4"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+[package]
+name = "dekiru"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "deku"
+path = "src/main.rs"
+
+[dependencies]
+dekiru-core = { path = "../crates/dekiru-core" }
+dekiru-store = { path = "../crates/dekiru-store" }
+serde.workspace = true
+serde_json.workspace = true
+rune = { workspace = true, default-features = true }
+# Phase 2 voice: on-device speech (sherpa-onnx: Piper, Supertonic or Kokoro to speak, Parakeet to
+# listen, Silero to find speech) and the model download (ureq, bzip2, tar).
+sherpa-onnx = "2.0.4"
+# The command model (decide.rs) runs on the onnxruntime sherpa-onnx already links, through ort
+# with its own linking turned off; tokenizers in pure Rust, so it builds for Android too.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["alternative-backend", "std"] }
+ort-sys = { version = "=2.0.0-rc.15", default-features = false }
+tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
+bzip2 = "0.4"
+tar = "0.4"

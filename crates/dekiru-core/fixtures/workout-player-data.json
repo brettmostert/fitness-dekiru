@@ -1,0 +1,404 @@
+{
+  "exported": "2026-12-24",
+  "runs": [
+    {
+      "id": "run-20261223191545",
+      "data": {
+        "adhoc": true,
+        "name": "Demo: Week 1, session A1",
+        "template": "A1"
+      },
+      "events": [
+        {
+          "id": "c01",
+          "data": {
+            "at": 1798053427441,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c02",
+          "data": {
+            "at": 1798053451885,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c03",
+          "data": {
+            "at": 1798053472712,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c04",
+          "data": {
+            "at": 1798053483026,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c05",
+          "data": {
+            "at": 1798053514771,
+            "notes": "Test run, ended early after 2 deadlift sets",
+            "type": "finish"
+          }
+        }
+      ]
+    },
+    {
+      "id": "run-20261224043552",
+      "data": {
+        "adhoc": true,
+        "name": "Week 1, session A1",
+        "template": "A1"
+      },
+      "events": [
+        {
+          "id": "c01",
+          "data": {
+            "at": 1798087008770,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c02",
+          "data": {
+            "at": 1798087048118,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c03",
+          "data": {
+            "at": 1798087136042,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c04",
+          "data": {
+            "at": 1798087178097,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c05",
+          "data": {
+            "at": 1798087254384,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c06",
+          "data": {
+            "at": 1798087296830,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c07",
+          "data": {
+            "at": 1798087388241,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c08",
+          "data": {
+            "at": 1798087425228,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c09",
+          "data": {
+            "at": 1798087497281,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c10",
+          "data": {
+            "at": 1798087529127,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c11",
+          "data": {
+            "at": 1798087616528,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c12",
+          "data": {
+            "at": 1798087657670,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c13",
+          "data": {
+            "at": 1798087720989,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c14",
+          "data": {
+            "at": 1798087760010,
+            "side": "left",
+            "type": "switch_side"
+          }
+        },
+        {
+          "id": "c15",
+          "data": {
+            "at": 1798087790621,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c16",
+          "data": {
+            "at": 1798087891397,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c17",
+          "data": {
+            "at": 1798087920955,
+            "side": "left",
+            "type": "switch_side"
+          }
+        },
+        {
+          "id": "c18",
+          "data": {
+            "at": 1798087947731,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c19",
+          "data": {
+            "at": 1798088010581,
+            "type": "start_set"
+          }
+        },
+        {
+          "id": "c20",
+          "data": {
+            "at": 1798088037056,
+            "side": "left",
+            "type": "switch_side"
+          }
+        },
+        {
+          "id": "c21",
+          "data": {
+            "at": 1798088071174,
+            "reps": 10,
+            "type": "end_set"
+          }
+        },
+        {
+          "id": "c22",
+          "data": {
+            "at": 1798088151363,
+            "exercise": "deadlift",
+            "kg": 8,
+            "set": 1,
+            "type": "log_reps"
+          }
+        },
+        {
+          "id": "c23",
+          "data": {
+            "at": 1798088151363,
+            "exercise": "deadlift",
+            "kg": 8,
+            "set": 2,
+            "type": "log_reps"
+          }
+        },
+        {
+          "id": "c24",
+          "data": {
+            "at": 1798088151363,
+            "exercise": "deadlift",
+            "kg": 8,
+            "set": 3,
+            "type": "log_reps"
+          }
+        },
+        {
+          "id": "c25",
+          "data": {
+            "at": 1798088151363,
+            "exercise": "goblet-squat",
+            "kg": 8,
+            "set": 1,
+            "type": "log_reps"
+          }
+        },
+        {
+          "id": "c26",
+          "data": {
+            "at": 1798088151363,
+            "exercise": "goblet-squat",
+            "kg": 8,
+            "set": 2,
+            "type": "log_reps"
+          }
+        },
+        {
+          "id": "c27",
+          "data": {
+            "at": 1798088151363,
+            "exercise": "goblet-squat",
+            "kg": 8,
+            "set": 3,
+            "type": "log_reps"
+          }
+        },
+        {
+          "id": "c28",
+          "data": {
+            "at": 1798088151363,
+            "exercise": "single-arm-row",
+            "kg": 8,
+            "set": 1,
+            "type": "log_reps"
+          }
+        },
+        {
+          "id": "c29",
+          "data": {
+            "at": 1798088151363,
+            "exercise": "single-arm-row",
+            "kg": 8,
+            "set": 2,
+            "type": "log_reps"
+          }
+        },
+        {
+          "id": "c30",
+          "data": {
+            "at": 1798088151363,
+            "exercise": "single-arm-row",
+            "kg": 8,
+            "set": 3,
+            "type": "log_reps"
+          }
+        },
+        {
+          "id": "c31",
+          "data": {
+            "at": 1798088151363,
+            "effort": 4,
+            "notes": "Used 8 kg, the heaviest kettlebell available",
+            "type": "finish"
+          }
+        }
+      ]
+    }
+  ],
+  "live": [
+    {
+      "id": "status",
+      "data": {
+        "effort": 4,
+        "exercise": null,
+        "feel": null,
+        "logs": [
+          {
+            "exercise": "Kettlebell deadlift",
+            "kg": 8,
+            "reps": 10,
+            "seconds": 39,
+            "set": 1
+          },
+          {
+            "exercise": "Kettlebell deadlift",
+            "kg": 8,
+            "reps": 10,
+            "seconds": 42,
+            "set": 2
+          },
+          {
+            "exercise": "Kettlebell deadlift",
+            "kg": 8,
+            "reps": 10,
+            "seconds": 42,
+            "set": 3
+          },
+          {
+            "exercise": "Goblet squat",
+            "kg": 8,
+            "reps": 10,
+            "seconds": 37,
+            "set": 1
+          },
+          {
+            "exercise": "Goblet squat",
+            "kg": 8,
+            "reps": 10,
+            "seconds": 32,
+            "set": 2
+          },
+          {
+            "exercise": "Goblet squat",
+            "kg": 8,
+            "reps": 10,
+            "seconds": 41,
+            "set": 3
+          },
+          {
+            "exercise": "Single-arm row",
+            "kg": 8,
+            "reps": 10,
+            "seconds": 70,
+            "set": 1
+          },
+          {
+            "exercise": "Single-arm row",
+            "kg": 8,
+            "reps": 10,
+            "seconds": 56,
+            "set": 2
+          },
+          {
+            "exercise": "Single-arm row",
+            "kg": 8,
+            "reps": 10,
+            "seconds": 61,
+            "set": 3
+          }
+        ],
+        "minutes": 19,
+        "notes": "Used 8 kg, the heaviest kettlebell available",
+        "of": null,
+        "paused": false,
+        "phase": "done",
+        "run": "run-20261224043552",
+        "set": null,
+        "side": "right"
+      }
+    }
+  ]
+}
